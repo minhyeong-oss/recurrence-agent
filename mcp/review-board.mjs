@@ -1,3 +1,4 @@
+import { syncHistory } from "./history.mjs";
 import { execFile } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
@@ -76,7 +77,7 @@ export async function sync(prs = null) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const watch = process.argv.includes("--watch");
   do {
-    try { await sync(); }
+    try { await sync(); await syncHistory(); }
     catch (err) {
       console.error(err.message);
       if (!watch) { process.exitCode = 1; break; }

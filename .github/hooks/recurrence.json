@@ -1,7 +1,29 @@
 {
   "version": 1,
   "hooks": {
-    "sessionStart": [{"type": "command", "command": "python3 recurrence/session_hook.py start"}],
-    "preToolUse": [{"type": "command", "command": "python3 recurrence/session_hook.py copilot"}]
+    "sessionStart": [
+      {
+        "type": "command",
+        "command": "python3 recurrence/session_hook.py start"
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "command": "python3 recurrence/session_hook.py copilot"
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "command": "python3 recurrence/session_hook.py post"
+      }
+    ],
+    "sessionEnd": [
+      {
+        "type": "command",
+        "command": "python3 recurrence/session_hook.py flush"
+      }
+    ]
   }
 }

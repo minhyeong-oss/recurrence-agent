@@ -10,10 +10,12 @@
     "verify": "node verify.mjs",
     "extract": "node verify.mjs --extract",
     "propose": "node verify.mjs --extract --propose",
-    "reviews": "node review-board.mjs"
+    "reviews": "node review-board.mjs",
+    "history": "node history.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "mcp-remote": "0.18.3"
+    "mcp-remote": "0.18.3",
+    "zod": "4.6.7"
   }
 }

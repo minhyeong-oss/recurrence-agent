@@ -1,5 +1,6 @@
 import { local, source, readTool, notionTool } from "./transport.mjs";
-import { matchReviews } from "./match-reviews.mjs";
+import { readFile } from "node:fs/promises";
+import { classifySources, draft } from "./drafts.mjs";
 import { generate } from "./extract.mjs";
 
 
@@ -11,17 +12,36 @@ try {
   const raw = await notionTool(["notion-fetch", "fetch"], { id: source.notionPageId });
   let page = raw;
   try { page = JSON.parse(raw).text ?? raw; } catch { /* The server can also return Markdown directly. */ }
-  const matched = matchReviews(page, reviews.comments);
-  for (const { id, url } of matched) console.log(`${id}  ${url}`);
-  console.log(`Notion 포스트모템과 GitHub 줄 리뷰 ${matched.length}/${matched.length} 일치`);
-  if (process.argv.includes("--extract")) {
-    const bundle = await generate(page, reviews.comments, matched, source.notionPageId);
-    console.log(`Hook 규칙과 대안 Skill ${matched.length}쌍 · recurrence/proposals/${bundle}`);
-    if (process.argv.includes("--propose")) {
-      const { propose } = await import("./propose.mjs");
-      await propose(bundle);
+  const definitions = JSON.parse(await readFile(local("../recurrence/lessons.json")));
+  const {verified, fresh, unmatched} = classifySources(page, reviews.comments, definitions);
+  for (const { id, url } of verified) console.log(`${id}  ${url}`);
+  console.log(`기존 교훈 확인 ${verified.length}건 · 새로 검토할 원문 ${fresh.length}건`);
+  const extracting = process.argv.includes("--extract");
+  const submitting = process.argv.includes("--propose");
+  async function submit(key, kind) {
+    const url = await readTool([local("./github-reviews.mjs")], ["propose_lesson_pr"], {key, kind},
+      ["GH_CONFIG_DIR","GH_TOKEN","GITHUB_TOKEN","RECURRENCE_REVIEW_PAGE"]);
+    const { proposals, sync } = await import("./review-board.mjs");
+    const found = (await proposals()).find(p => p.html_url === url);
+    if (!found) throw Error("생성한 PR을 확인하지 못했습니다. " + url);
+    console.log(url);
+    await sync([found]);
+  }
+  if (extracting) {
+    for (const incident of fresh) {
+      const key = await draft(incident, source.notionPageId);
+      console.log(incident.id + " 검토 초안 · recurrence/drafts/" + key);
+      if (submitting) await submit(key,"draft");
     }
   }
+  if (unmatched.length) throw Error("연결할 포스트모템 근거를 확인하세요. " + unmatched.join(", "));
+  if (!fresh.length && verified.length !== definitions.length) throw Error("기존 원문 일부가 누락됐습니다.");
+  if (extracting && !fresh.length) {
+    const bundle = await generate(page, reviews.comments, verified, source.notionPageId);
+    console.log(`Hook 규칙과 대안 Skill ${verified.length}쌍 · recurrence/proposals/${bundle}`);
+    if (submitting) await submit(bundle,"bundle");
+  }
+
 } catch (err) {
   console.error(err.message);
   process.exitCode = 1;

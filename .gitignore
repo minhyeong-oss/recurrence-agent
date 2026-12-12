@@ -12,3 +12,4 @@ app/data/knowledge/chunks/case-reb.jsonl
 *.zip
 .pytest_cache/
 /mcp/node_modules/
+/.recurrence-state/

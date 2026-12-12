@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { gh, pageId, proposals, sync } from "./review-board.mjs";
+import { gh, pageId, proposals } from "./review-board.mjs";
 import { local, source } from "./transport.mjs";
 
 const repo = source.repository;
@@ -13,33 +13,42 @@ function post(route, data) {
   return JSON.parse(proc.stdout);
 }
 
-export async function propose(bundle) {
+export async function propose(bundle, kind = "bundle") {
   pageId();
   if (!/^[a-f0-9]{64}$/.test(bundle)) throw Error("올바른 제안 ID가 필요합니다.");
-  const branch = "review/recurrence-" + bundle;
+  const isDraft = kind === "draft";
+  const branch = "review/recurrence-" + (isDraft ? "draft-" : "") + bundle;
   const prior = await proposals();
   for (const pr of prior) {
     let same = pr.head.ref === branch;
-    if (!same && pr.head.ref.startsWith("review/lease-lessons-")) {
+    if (!same && !isDraft && pr.head.ref.startsWith("review/lease-lessons-")) {
       const encoded = await gh(["api", "--hostname", "github.com", base + "/contents/recurrence/selected.json?ref=" + pr.head.sha,
         "--jq", ".content"]);
       same = JSON.parse(Buffer.from(encoded, "base64")).bundle === bundle;
     }
-    if (same) { console.log(pr.html_url); await sync([pr]); return; }
+    if (same) return pr.html_url;
   }
-  const dir = "recurrence/proposals/" + bundle + "/";
-  const rulesText = await readFile(local("../" + dir + "rules.json"), "utf8");
-  const rules = JSON.parse(rulesText);
-  const files = { [dir + "rules.json"]: rulesText, "recurrence/selected.json": JSON.stringify({ bundle }, null, 2) + "\n" };
-  for (const rule of rules) {
-    if (!/^skills\/resolve-lc-\d+\/SKILL\.md$/.test(rule.skill)) throw Error("대안 Skill 경로를 확인하세요.");
-    files[dir + rule.skill] = await readFile(local("../" + dir + rule.skill), "utf8");
+  const dir = "recurrence/" + (isDraft ? "drafts/" : "proposals/") + bundle + "/";
+  let files, title;
+  if (isDraft) {
+    const text = await readFile(local("../"+dir+"draft.json"),"utf8");
+    const draft = JSON.parse(text);
+    title = "새 사고 교훈 초안 검토 · " + draft.id;
+    files = { [dir+"draft.json"]:text, [dir+"SKILL.md"]:await readFile(local("../"+dir+"SKILL.md"),"utf8") };
+  } else {
+    const rulesText = await readFile(local("../" + dir + "rules.json"), "utf8");
+    const rules = JSON.parse(rulesText);
+    title = "재발 방지 Hook 규칙과 대안 Skill " + rules.length + "쌍 검토";
+    files = { [dir + "rules.json"]: rulesText, "recurrence/selected.json": JSON.stringify({ bundle }, null, 2) + "\n" };
+    for (const rule of rules) {
+      if (!/^skills\/resolve-lc-\d+\/SKILL\.md$/.test(rule.skill)) throw Error("대안 Skill 경로를 확인하세요.");
+      files[dir + rule.skill] = await readFile(local("../" + dir + rule.skill), "utf8");
+    }
   }
   const parent = JSON.parse(await gh(["api", "--hostname", "github.com", base + "/commits/main"]));
   const tree = post(base + "/git/trees", { base_tree: parent.commit.tree.sha,
     tree: Object.entries(files).map(([path, content]) => ({ path, mode: "100644", type: "blob", content })) });
   if (tree.sha === parent.commit.tree.sha) throw Error("이 제안은 이미 main에 반영되어 있습니다.");
-  const title = "재발 방지 Hook 규칙과 대안 Skill " + rules.length + "쌍 검토";
   const commit = post(base + "/git/commits", { message: title, tree: tree.sha, parents: [parent.sha] });
   try { post(base + "/git/refs", { ref: "refs/heads/" + branch, sha: commit.sha }); }
   catch (err) {
@@ -50,11 +59,10 @@ export async function propose(bundle) {
     "[생성물 보기](https://github.com/" + repo + "/tree/" + branch + "/" + dir + ") · " +
     "[Notion 팀 검토함](https://app.notion.com/p/" + pageId() + ")";
   let pr;
-  try { pr = post(base + "/pulls", { base: "main", head: branch, title, body }); }
+  try { pr = post(base + "/pulls", { base: "main", head: branch, title, body, draft:isDraft }); }
   catch (err) {
     pr = (await proposals()).find(p => p.head.ref === branch);
     if (!pr) throw err;
   }
-  console.log(pr.html_url);
-  await sync([pr]);
+  return pr.html_url;
 }

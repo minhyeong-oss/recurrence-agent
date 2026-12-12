@@ -26,7 +26,7 @@ npm --prefix mcp run verify
 npm --prefix mcp run extract
 ```
 
-[교훈 추출 Skill](.kiro/skills/extract-lesson/SKILL.md)에 따라 정리한 각 교훈에는 차단할 행동, 허용할 대조 사례, 대신 할 절차, 검증 시험이 있습니다. 추출 명령은 두 MCP의 현재 본문을 다시 확인한 뒤 `recurrence/proposals/<제안 ID>/rules.json`과 그 안의 `skills/resolve-lc-XX/SKILL.md`를 함께 생성합니다. 각 규칙에는 해당 Skill 경로와 근거가 된 Notion·PR 링크가 있습니다. 같은 입력은 같은 제안을 재사용합니다. 새로운 교훈이나 원문 변경이 발견되면 추출 Skill에 따라 해석과 시험을 검토합니다.
+[교훈 추출 Skill](.kiro/skills/extract-lesson/SKILL.md)에 따라 정리한 각 교훈에는 차단할 행동, 허용할 대조 사례, 대신 할 절차, 검증 시험이 있습니다. 추출 명령은 두 MCP의 현재 본문을 다시 확인한 뒤 `recurrence/proposals/<제안 ID>/rules.json`과 그 안의 `skills/resolve-lc-XX/SKILL.md`를 함께 생성합니다. 각 규칙에는 해당 Skill 경로와 근거가 된 Notion·PR 링크가 있습니다. 같은 입력은 같은 제안을 재사용합니다. 새 리뷰나 바뀐 원문이 있으면 추출기는 로그인한 Claude Code에 해당 Notion 본문과 리뷰를 전달합니다. 모델은 도구를 비활성화한 세션에서 차단·허용 사례, 대안 절차, 회귀 시험과 양쪽 원문의 인용 구절을 작성합니다. 인용을 원문에서 찾을 수 있을 때 검토용 파일을 `recurrence/drafts/<ID>/`에 저장합니다. 근거가 모호하면 `needs_review`로 남깁니다. 추출 모델은 `RECURRENCE_EXTRACT_MODEL`로 지정할 수 있습니다. `propose`는 GitHub MCP 도구로 초안 PR을 제출합니다. 팀 규칙 승격은 초안의 시험과 차단 조건을 검토한 뒤 별도 제안으로 진행합니다.
 
 **예시 LC-03** — 영업정지를 영업 중으로 판정하는 변경을 막습니다. 대안 Skill은 조회 상태 전체 값을 구분하고 영업중·영업정지·미등록을 각각 검사하도록 안내합니다.
 
@@ -42,8 +42,15 @@ Python 3.11 환경에서 `python3 -m pip install pyyaml numpy kiwipiepy rank_bm2
 
 - 새 세션에서는 현재 체크아웃과 로컬 origin/main 양쪽에 병합된 팀 선택 파일을 읽습니다. 리뷰 브랜치에만 있는 후보는 팀 기본값에 들어가지 않습니다. 기존 로컬 제안 고정보다 병합된 팀 기본값을 우선합니다.
 - 구조화된 파일 생성·교체 도구가 검토한 파일에서 과거 오류 함수의 구문 구조를 다시 도입하려 하면 파일을 쓰기 전에 차단합니다. 안내에 포스트모템, 해당 PR 줄 리뷰, 대안 Skill 경로와 절차가 함께 표시됩니다.
+- 셸 도구에서는 과거 함수가 들어 있는 파일을 복원하는 일반적인 `git restore` 및 `git checkout REF -- 경로` 명령도 실행 전에 검사합니다. 규칙에 `commandArgv`를 지정하면 해당 프로그램과 리터럴 인자 조합을 차단합니다. 임의의 셸 스크립트 내부나 변수 확장 결과는 분석 범위 밖입니다.
 - 세션 시작 Hook은 다른 Git Hook이 없는 clone에 커밋 Hook을 자동 연결합니다. 커밋 직전에는 스테이징한 파일에 적용되는 행동 시험을 실행합니다. 이 검사는 철자나 구현 모양이 달라도 같은 결함이 재현되면 커밋을 중지합니다.
 - 기존 커스텀 Hook이 있는 팀원은 기존 pre-commit에서 `recurrence/hooks/pre-commit`을 호출합니다. 일반 터미널만 사용하는 새 clone은 `git config --local core.hooksPath recurrence/hooks`로 연결할 수 있습니다. 셸로 직접 파일을 쓰거나 편집기에서 수동 저장하는 경우에는 커밋 시점에 검사합니다.
+
+### 차단과 후속 실행 기록
+
+파일·명령 거부는 PreToolUse 시점에 로컬 SQLite에 기록합니다. 대안 시험은 안내된 `python3 recurrence/probes.py LC-번호`를 단일 도구 호출로 실행하세요. PostToolUse 또는 실패 이벤트에서 결과를 같은 세션의 차단 번호에 연결합니다. 호스트가 결과를 제공하지 않으면 확인 필요로 기록합니다. Git 커밋 Hook 거부도 로컬 이력에 남습니다.
+
+세션 종료 Hook이 미게시 요약을 [팀 실행 이력](https://app.notion.com/p/43410da254ab812db4c8f11fad24bf34)에 전송합니다. 각 clone에 MCP 의존성 설치와 해당 Notion 계정의 편집 권한이 필요합니다. 오프라인 기록은 보관되며, `npm --prefix mcp run history` 또는 해당 clone의 `reviews -- --watch`로 재전송할 수 있습니다. 공유하는 필드는 UTC 시각, 익명화된 세션 식별자, 규칙, 결과 및 연결 번호입니다.
 
 ### Notion 팀 검토함
 

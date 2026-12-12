@@ -6,6 +6,9 @@ import re
 import subprocess
 import sys
 import tempfile
+from uuid import uuid4
+
+from history import record
 
 
 from policy import git, team_policy, guidance
@@ -32,11 +35,14 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         git("checkout-index", "--all", "--prefix=" + Path(tmp).as_posix() + "/")
         failed = False
+        session = (os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("KIRO_SESSION_ID")
+                   or os.environ.get("COPILOT_SESSION_ID") or uuid4().hex)
         for rule in pending:
             cmd = [sys.executable, str(root / "recurrence/probes.py"), rule["probe"]]
             if subprocess.run(cmd, cwd=tmp).returncode:
                 failed = True
                 print(guidance(ref, folder, rule), file=sys.stderr)
+                record(session, rule["id"], "block-commit")
     return int(failed)
 
 

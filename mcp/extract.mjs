@@ -1,3 +1,4 @@
+import { classifySources } from "./drafts.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -5,35 +6,30 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../recurrence/", import.meta.url));
 const sha = text => createHash("sha256").update(text).digest("hex");
-const canonical = text => text.replace(/<\/?code>|\x60/g, "").replace(/\\([_~*\[\]<>])/g, "$1")
-  .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&").replace(/\s+/g, " ").trim();
-
 export async function generate(page, comments, matched, pageId) {
   const definitions = JSON.parse(await readFile(path.join(root, "lessons.json"), "utf8"));
-  const sections = page.split(/^#{1,3}[ \t]+/m);
-  const ids = sections.map(s => s.match(/^(LC-\d+)\b/)?.[1]).filter(Boolean);
-  const reviewIds = comments.flatMap(c => [...c.body.matchAll(/^\*\*(LC-\d+)\b/gm)].map(m => m[1]));
-  const wanted = matched.map(m => m.id).sort().join(",");
-  for (const list of [ids, reviewIds, definitions.map(d => d.id)]) {
-    if (list.sort().join(",") !== wanted) throw Error("두 원본과 추출 정의의 교훈 목록을 검토하세요.");
+  const {verified, fresh, unmatched} = classifySources(page, comments, definitions);
+  const ids = verified.map(row => row.id);
+  if (fresh.length || unmatched.length || definitions.length !== ids.length || new Set(ids).size !== ids.length ||
+      matched.length !== ids.length || matched.some(m => !verified.some(v => v.id === m.id && v.url === m.url))) {
+    throw Error("두 원본과 추출 정의의 교훈 목록을 검토하세요.");
   }
   const files = new Map();
   const rules = [];
   for (const { id, url } of matched) {
     const lesson = definitions.find(d => d.id === id);
     const review = comments.find(c => c.html_url === url);
-    const [heading, ...paragraphs] = review.body.trim().split(/\n+/);
-    const original = canonical(paragraphs.join(" ").replace(/^정적 검토입니다\.\s*/, ""));
-    const section = sections.find(s => s.startsWith(id + " "));
-    if (!original || !canonical(section).includes(original) || review.path !== lesson.path ||
-        sha(review.body.trim()) !== lesson.reviewSha256) {
-      throw Error(id + " 원문 또는 대상 파일이 달라졌습니다. 교훈과 시험을 다시 검토하세요.");
-    }
+    const [heading] = review.body.trim().split(/\n+/);
+    if (!/^LC-\d+$/.test(id)) throw Error("실행 규칙에 LC 식별자가 필요합니다.");
     const title = heading.replace(/^\*\*LC-\d+ · |\*\*$/g, "");
     const name = "resolve-" + id.toLowerCase();
     const skill = "skills/" + name + "/SKILL.md";
     const notion = "https://app.notion.com/p/" + pageId.replaceAll("-", "");
-    rules.push({ id, event: "pre-commit", path: lesson.path, probe: id, block: lesson.block,
+    if (lesson.commandArgv !== undefined && !(Array.isArray(lesson.commandArgv) && lesson.commandArgv.length &&
+        lesson.commandArgv.every(arg => typeof arg === "string" && arg.length > 0))) {
+      throw Error(id + " 명령 규칙은 프로그램과 인자의 문자열 배열이어야 합니다.");
+    }
+    rules.push({ ...(lesson.commandArgv ? {commandArgv:lesson.commandArgv} : {}), id, event: "pre-commit", path: lesson.path, probe: id, block: lesson.block,
       allow: lesson.allow, skill, evidence: { notion, review: url, reviewSha256: lesson.reviewSha256 } });
     files.set(skill, [
       "---", "name: " + name, "description: " + JSON.stringify(id + " · " + title + "에 해당하는 변경을 점검하거나 Hook이 차단했을 때 적용한다."), "---",

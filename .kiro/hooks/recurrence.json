@@ -1,7 +1,48 @@
 {
   "version": "v1",
   "hooks": [
-    {"name": "팀 커밋 규칙 연결", "trigger": "SessionStart", "action": {"type": "command", "command": "python3 recurrence/session_hook.py start"}},
-    {"name": "기존 오류 함수 재도입 차단", "trigger": "PreToolUse", "matcher": "write", "action": {"type": "command", "command": "python3 recurrence/session_hook.py check"}}
+    {
+      "name": "팀 커밋 규칙 연결",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "command",
+        "command": "python3 recurrence/session_hook.py start"
+      }
+    },
+    {
+      "name": "기존 오류 함수 재도입 차단",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "python3 recurrence/session_hook.py check"
+      }
+    },
+    {
+      "name": "규칙 대상 명령 실행 전 차단",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "python3 recurrence/session_hook.py check"
+      }
+    },
+    {
+      "name": "대안 시험 결과 기록",
+      "trigger": "PostToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "python3 recurrence/session_hook.py post"
+      }
+    },
+    {
+      "name": "세션 이력 팀 공유",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "python3 recurrence/session_hook.py flush"
+      }
+    }
   ]
 }

@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { propose } from "./propose.mjs";
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
@@ -31,5 +33,10 @@ server.registerTool("read_pr_review_comments", {
     return { isError: true, content: [{ type: "text", text: "GitHub 조회 실패. " + detail }] };
   }
 });
+
+server.registerTool("propose_lesson_pr", {
+  description:"검토 요청 시 생성된 교훈을 GitHub PR로 제출하거나 같은 제안 PR을 재사용합니다.",
+  inputSchema: {key:z.string().regex(/^[0-9a-f]{64}$/), kind:z.enum(["draft","bundle"])},
+}, async ({key,kind}) => ({content:[{type:"text",text:await propose(key,kind)}]}));
 
 await server.connect(new StdioServerTransport());

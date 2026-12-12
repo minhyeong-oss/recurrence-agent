@@ -4,9 +4,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 
+from history import bind_probe, record
+from shell_rules import probe_ids, restored_files, segments
 from policy import PROJECT, git, guidance, policy_file, team_policy
 
 
@@ -60,11 +63,43 @@ def edited_text(original, args):
     return value
 
 
+def probe_outcome(event, mode):
+    if mode == "failure" or event.get("hook_event_name") == "PostToolUseFailure":
+        return "failed"
+    result = event.get("tool_response", event.get("toolResult", {}))
+    if isinstance(result, dict):
+        if result.get("interrupted"):
+            return "unknown"
+        code = result.get("exitCode", result.get("exit_code"))
+        if type(code) is int:
+            return "passed" if code == 0 else "failed"
+        status = result.get("resultType")
+        if status in ("success", "failure"):
+            return "passed" if status == "success" else "failed"
+        # This probe is a unittest runner. Do not infer success from shell prose.
+        output = str(result.get("stderr", "")) + "\n" + str(result.get("stdout", ""))
+        if "Ran " in output and output.rstrip().endswith("OK"):
+            return "passed"
+        if "FAILED (" in output:
+            return "failed"
+    return "unknown"
+
+
 def main():
     event = json.load(sys.stdin)
     cwd = Path(event.get("cwd") or os.getcwd()).resolve()
     root = PROJECT
     os.chdir(root)
+    if sys.argv[1] == "flush":
+        database = PROJECT / ".recurrence-state/history.sqlite"
+        if database.exists() and (PROJECT / "mcp/node_modules").is_dir():
+            with sqlite3.connect(database) as db:
+                pending = db.execute("SELECT 1 FROM events WHERE exported=0 LIMIT 1").fetchone()
+            if pending:
+                subprocess.Popen(["node", str(PROJECT / "mcp/history.mjs")], cwd=PROJECT,
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, start_new_session=True)
+        return 0
     entry = team_policy()
     if not entry:
         return 0
@@ -79,28 +114,65 @@ def main():
         return 0
     if event.get("tool_name", event.get("toolName")) in ("fs_append", "fsAppend"):
         args["__append"] = True
-    file = args.get("file_path") or args.get("path") or args.get("filePath")
-    if not isinstance(file, str):
-        return 0
-    target = (cwd / file).resolve()
-    if not target.is_relative_to(root):
-        return 0
     ref, folder, rules = entry
-    applicable = [rule for rule in rules if rule["path"] == target.relative_to(root).as_posix()]
-    if not applicable:
+    command = args.get("command", args.get("cmd"))
+    tool = event.get("tool_name", event.get("toolName", ""))
+    shell = tool.lower() in {"bash", "shell", "powershell", "execute_bash", "execute_command",
+                             "run_in_terminal", "exec_command", "shellcommand"}
+    session = event.get("session_id") or event.get("sessionId")
+    call_id = event.get("tool_use_id") or event.get("toolUseId")
+    if sys.argv[1] in ("post", "failure"):
+        if shell:
+            outcome = probe_outcome(event, sys.argv[1])
+            for key in probe_ids(command, cwd):
+                record(session, key, "probe-" + outcome, call_id)
         return 0
-    before = target.read_text(encoding="utf-8") if target.exists() else ""
-    after = edited_text(before, args)
-    if after is None or after == before:
-        return 0
-    signatures = json.loads(policy_file(ref, "recurrence/reviewed-functions.json"))
-    reasons = []
-    for rule in applicable:
-        item = signatures.get(rule["id"])
-        if item and fingerprint(after, item["symbol"]) == item["sha256"] and fingerprint(before, item["symbol"]) != item["sha256"]:
+
+    by_path = {rule["path"] for rule in rules}
+    candidates, blocked = {}, {}
+    if shell:
+        for key in probe_ids(command, cwd):
+            bind_probe(session, key, call_id)
+        for words in segments(command):
+            if words[0] == "cd" and len(words) == 2:
+                cwd = (cwd / words[1]).resolve()
+                continue
+            for rule in rules:
+                if rule.get("commandArgv") == words:
+                    blocked[rule["id"]] = rule
+            for path, content in restored_files(words, cwd, by_path).items():
+                candidates.setdefault(path, []).append(content)
+    else:
+        file = args.get("file_path") or args.get("path") or args.get("filePath")
+        if not isinstance(file, str):
+            return 0
+        target = (cwd / file).resolve()
+        if target.is_relative_to(root) and target.relative_to(root).as_posix() in by_path:
+            before = target.read_text(encoding="utf-8") if target.exists() else ""
+            candidates[target.relative_to(root).as_posix()] = [edited_text(before, args)]
+    if candidates:
+        signatures = json.loads(policy_file(ref, "recurrence/reviewed-functions.json"))
+        for rule in rules:
+            path = rule["path"]
+            item = signatures.get(rule["id"])
+            if path not in candidates or not item:
+                continue
+            target = root / path
+            before = target.read_text(encoding="utf-8") if target.exists() else ""
+            if fingerprint(before, item["symbol"]) == item["sha256"]:
+                continue
+            if any(isinstance(after, str) and fingerprint(after, item["symbol"]) == item["sha256"]
+                   for after in candidates[path]):
+                blocked[rule["id"]] = rule
+    if blocked:
+        reasons = []
+        for rule in blocked.values():
             reasons.append(guidance(ref, folder, rule))
-    if reasons:
-        message = "\n".join(reasons)
+            try:
+                record(session, rule["id"], "block-shell" if shell else "block-write", call_id)
+            except (OSError, sqlite3.Error) as exc:
+                reasons.append("로컬 차단 이력 저장 실패: " + str(exc))
+        message = "\n".join(reasons) + "\n대안 시험은 별도 도구 호출에서 단독 명령으로 실행하세요."
         if sys.argv[1] == "copilot":
             print(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": message}))
             return 0
