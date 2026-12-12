@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/recurrence/session_hook.py\" check"
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/recurrence/session_hook.py\" claude-check"
           }
         ]
       }
@@ -48,7 +48,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/recurrence/session_hook.py\" flush"
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/recurrence/session_hook.py\" stop"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/recurrence/session_hook.py\" prompt"
           }
         ]
       }

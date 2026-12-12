@@ -26,6 +26,20 @@ class EventTests(unittest.TestCase):
             self.assertEqual(len(rows), 4)
             self.assertEqual([row["cause"] for row in rows[2:]], [rows[0]["id"], rows[1]["id"]])
 
+    def test_stop_reminds_once_for_the_current_turn_and_session(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(history, "PROJECT", Path(tmp)):
+            history.record("a", "LC-11", "block-shell", "first", needs_probe=True)
+            history.record("a", "LC-01", "block-write", "second", needs_probe=True)
+            history.bind_probe("a", "LC-01", "test1")
+            self.assertEqual(history.finish_turn("b"), [])
+            self.assertEqual(history.finish_turn("a"), ["LC-11"])
+            history.record("a", "LC-11", "block-shell", "retry", needs_probe=True)
+            self.assertEqual(history.finish_turn("a"), [])
+            history.finish_turn("a", reset=True)
+            history.record("a", "LC-11", "block-shell", "next", needs_probe=True)
+            history.finish_turn("a", reset=True)
+            self.assertEqual(history.finish_turn("a"), [])
+
     def test_shell_boundaries_and_outcomes(self):
         self.assertEqual(segments('echo "a && b"; git status'), [["echo","a && b"],["git","status"]])
         self.assertEqual(probe_ids("echo ok; python3 recurrence/probes.py LC-11", PROJECT), [])

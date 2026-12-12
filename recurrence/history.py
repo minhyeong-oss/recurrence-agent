@@ -20,6 +20,8 @@ def connect():
        at TEXT NOT NULL, cause TEXT, exported INTEGER NOT NULL DEFAULT 0, lease REAL NOT NULL DEFAULT 0)""")
     conn.execute("""CREATE TABLE IF NOT EXISTS probe_calls
       (session TEXT, rule TEXT, call_id TEXT, cause TEXT, PRIMARY KEY(session,rule,call_id))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS turn_probes
+      (session TEXT, rule TEXT, handled INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(session,rule))""")
     return conn
 
 
@@ -33,7 +35,25 @@ def bind_probe(session, rule, call_id):
                    (call_id, session, rule))
 
 
-def record(session, rule, kind, call_id=None):
+        db.execute("UPDATE turn_probes SET handled=1 WHERE session=? AND rule=?", (session, rule))
+
+
+def finish_turn(session, *, reset=False):
+    if not session or not (PROJECT / ".recurrence-state/history.sqlite").is_file():
+        return []
+    key = sha256(session.encode()).hexdigest()[:20]
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if reset:
+            db.execute("DELETE FROM turn_probes WHERE session=?", (key,))
+            return []
+        rows = db.execute("SELECT rule FROM turn_probes WHERE session=? AND handled=0 ORDER BY rule", (key,))
+        rules = [row["rule"] for row in rows]
+        db.execute("UPDATE turn_probes SET handled=1 WHERE session=? AND handled=0", (key,))
+        return rules
+
+
+def record(session, rule, kind, call_id=None, *, needs_probe=False):
     if not session:
         return
     session = sha256(session.encode()).hexdigest()[:20]
@@ -52,6 +72,8 @@ def record(session, rule, kind, call_id=None):
             if not row:
                 return
             cause = row["id"]
+        if needs_probe:
+            db.execute("INSERT OR IGNORE INTO turn_probes(session,rule) VALUES(?,?)", (session, rule))
         db.execute("INSERT OR IGNORE INTO events(id,session,rule,kind,at,cause) VALUES(?,?,?,?,?,?)",
                    (identity, session, rule, kind, at, cause))
 

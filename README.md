@@ -48,6 +48,8 @@ Python 3.11 환경에서 `python3 -m pip install pyyaml numpy kiwipiepy rank_bm2
 
 ### 차단과 후속 실행 기록
 
+Claude Code에서 차단 후 회귀 시험 호출 없이 답변을 마치려 하면 Stop Hook이 같은 요청 안에서 한 번 더 실행 기회를 주고, 해당 시험을 Bash로 호출하도록 안내합니다. 도구 권한, 사용자 중지, 환경 오류는 그대로 적용됩니다. 다음 사용자 입력에서 이전 요청의 대기 상태를 지웁니다.
+
 파일·명령 거부는 PreToolUse 시점에 로컬 SQLite에 기록합니다. 대안 시험은 안내된 `python3 recurrence/probes.py LC-번호`를 단일 도구 호출로 실행하세요. PostToolUse 또는 실패 이벤트에서 결과를 같은 세션의 차단 번호에 연결합니다. 호스트가 결과를 제공하지 않으면 확인 필요로 기록합니다. Git 커밋 Hook 거부도 로컬 이력에 남습니다.
 
 세션 종료 Hook이 미게시 요약을 [팀 실행 이력](https://app.notion.com/p/43410da254ab812db4c8f11fad24bf34)에 전송합니다. 각 clone에 MCP 의존성 설치와 해당 Notion 계정의 편집 권한이 필요합니다. 오프라인 기록은 보관되며, `npm --prefix mcp run history` 또는 해당 clone의 `reviews -- --watch`로 재전송할 수 있습니다. 공유하는 필드는 UTC 시각, 익명화된 세션 식별자, 규칙, 결과 및 연결 번호입니다.

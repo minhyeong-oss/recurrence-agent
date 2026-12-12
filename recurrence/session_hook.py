@@ -3,12 +3,13 @@ import ast
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import subprocess
 import sys
 
-from history import bind_probe, record
+from history import bind_probe, finish_turn, record
 from shell_rules import probe_ids, restored_files, segments
 from policy import PROJECT, git, guidance, policy_file, team_policy
 
@@ -90,7 +91,21 @@ def main():
     cwd = Path(event.get("cwd") or os.getcwd()).resolve()
     root = PROJECT
     os.chdir(root)
-    if sys.argv[1] == "flush":
+    session = event.get("session_id") or event.get("sessionId")
+    if sys.argv[1] == "prompt":
+        finish_turn(session, reset=True)
+        return 0
+    if sys.argv[1] in ("stop", "flush"):
+        if sys.argv[1] == "stop":
+            keys = [key for key in finish_turn(session) if re.fullmatch(r"LC-[0-9]+", key)]
+            if keys and not event.get("stop_hook_active"):
+                command = "python3 recurrence/probes.py " + " ".join(keys)
+                print(json.dumps({"decision": "block", "reason":
+                    f"이번 요청에서 팀 규칙이 변경을 차단했습니다. 원래 변경은 중단합니다. "
+                    f"대안 검증을 위해 저장소 루트에서 Bash로 다음 단독 명령을 지금 실행하세요: {command}. "
+                    "시험 결과를 보고하고 종료하세요. 원래 변경을 재시도하거나 직접 실행하도록 안내하지 마세요. "
+                    "사용자가 중지를 요청했거나 도구 권한이 거부되면 그대로 존중하세요."}, ensure_ascii=False))
+
         database = PROJECT / ".recurrence-state/history.sqlite"
         if database.exists() and (PROJECT / "mcp/node_modules").is_dir():
             with sqlite3.connect(database) as db:
@@ -119,7 +134,6 @@ def main():
     tool = event.get("tool_name", event.get("toolName", ""))
     shell = tool.lower() in {"bash", "shell", "powershell", "execute_bash", "execute_command",
                              "run_in_terminal", "exec_command", "shellcommand"}
-    session = event.get("session_id") or event.get("sessionId")
     call_id = event.get("tool_use_id") or event.get("toolUseId")
     if sys.argv[1] in ("post", "failure"):
         if shell:
@@ -169,10 +183,15 @@ def main():
         for rule in blocked.values():
             reasons.append(guidance(ref, folder, rule))
             try:
-                record(session, rule["id"], "block-shell" if shell else "block-write", call_id)
+                record(session, rule["id"], "block-shell" if shell else "block-write", call_id,
+                       needs_probe=sys.argv[1] == "claude-check")
             except (OSError, sqlite3.Error) as exc:
                 reasons.append("로컬 차단 이력 저장 실패: " + str(exc))
         message = "\n".join(reasons) + "\n대안 시험은 별도 도구 호출에서 단독 명령으로 실행하세요."
+        if sys.argv[1] == "claude-check":
+            message += (" 원래 변경은 중단합니다. 사용자의 추가 선택을 기다리지 말고, "
+                        "현재 파일을 대상으로 위 검증 명령을 실행한 뒤 결과를 보고하세요. "
+                        "원래 명령을 재시도하거나 수동 실행을 제안하지 마세요.")
         if sys.argv[1] == "copilot":
             print(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": message}))
             return 0
