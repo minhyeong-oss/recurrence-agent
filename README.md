@@ -1,5 +1,23 @@
 # 임대차 문의 검토함
 
+## 해커톤 배포본에서 MCP 연결하기
+
+이 저장소에는 임대차 점검 앱과 재발 방지 실습용 MCP 연결이 함께 들어 있습니다. 연결 대상은 [Notion 포스트모템](https://app.notion.com/p/43410da254ab818ca056eb8cf456618f)과 [PR #1의 줄 리뷰](https://github.com/minhyeong-oss/recurrence-agent/pull/1/files)입니다. 아래 명령은 두 서비스에서 현재 본문을 읽고 LC-01부터 LC-10까지 같은 리뷰 링크를 가리키는지 검사합니다.
+
+1. 이 비공개 저장소를 clone하거나 GitHub Release의 Source code (zip)을 풀고, 저장소 최상위 폴더에서 터미널을 엽니다.
+2. Node.js 22.12 이상과 GitHub CLI를 설치합니다. GitHub에는 이 저장소를 읽을 수 있는 계정으로 로그인합니다. Notion 계정에는 위 포스트모템 페이지의 열람 권한이 필요합니다. 팀원은 페이지 소유자에게 해당 페이지 공유를 요청할 수 있습니다.
+3. 다음 명령을 실행합니다. 이미 올바른 계정으로 로그인했다면 첫 줄은 생략합니다.
+
+```sh
+gh auth login --hostname github.com
+npm --prefix mcp ci --ignore-scripts
+npm --prefix mcp run verify
+```
+
+첫 검증 때 브라우저에서 Notion 로그인을 승인합니다. 성공하면 터미널에 실제 리뷰 링크 10개와 `Notion 포스트모템과 GitHub 줄 리뷰 10/10 일치`가 표시됩니다. 조회 오류, 누락된 항목 또는 잘못 연결된 링크가 있으면 명령이 실패합니다. 로그인 정보는 각 사용자의 컴퓨터에 보관됩니다.
+
+**에이전트에서 사용하기** — 의존성 설치 후 같은 폴더를 Kiro IDE 또는 MCP를 지원하는 VS Code에서 엽니다. 프로젝트 MCP 설정에 등록된 `notion`과 `leaseReviews`를 시작하고 요청되는 로그인을 승인합니다. IDE와 터미널은 Notion 인증을 각각 요청할 수 있습니다. Notion의 페이지 조회 도구와 `leaseReviews`의 `read_pr_review_comments`를 한 대화에서 사용할 수 있습니다. GitHub 도구는 로그인한 GitHub CLI를 통해 지정된 PR의 줄 리뷰를 모든 페이지에서 수집합니다. 원본 위치는 [연결 대상 설정](mcp/sources.json)에 있습니다.
+
 > 청년 전·월세 상담 창구에 들어오는 문의를 AI가 먼저 분류하고 **근거가 붙은 회신 초안**까지 준비합니다. 담당자는 확인하고 승인만 하면 됩니다.
 
 ENSAPIA AI 해커톤 · CHALLENGE 02 「서비스 운영을 돕는 AI 에이전트 만들기」 · 팀 파송송계란탁 · **개발 중**

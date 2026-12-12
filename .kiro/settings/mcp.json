@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "notion": {
+      "url": "https://mcp.notion.com/mcp"
+    },
+    "leaseReviews": {
+      "command": "node",
+      "args": [
+        "mcp/github-reviews.mjs"
+      ]
+    }
+  }
+}

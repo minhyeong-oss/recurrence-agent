@@ -1,0 +1,35 @@
+import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { promisify } from "node:util";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+
+const exec = promisify(execFile);
+const source = JSON.parse(await readFile(new URL("./sources.json", import.meta.url)));
+const { repository, pullNumber } = source;
+if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !Number.isSafeInteger(pullNumber) || pullNumber < 1) {
+  throw Error("sources.json의 저장소 또는 PR 번호를 확인하세요.");
+}
+
+const server = new McpServer({ name: "lease-reviews", version: "1.0.0" });
+server.registerTool("read_pr_review_comments", {
+  description: `${repository} PR #${pullNumber}의 코드 줄별 리뷰 본문, 파일, 줄, 링크를 GitHub에서 읽습니다.`,
+  annotations: { readOnlyHint: true, openWorldHint: true },
+}, async () => {
+  try {
+    const endpoint = `repos/${repository}/pulls/${pullNumber}/comments?per_page=100`;
+    const { stdout } = await exec("gh", ["api", "--hostname", "github.com", "--method", "GET",
+      "--paginate", endpoint, "--jq",
+      ".[] | {id,body,path,line,original_line,html_url} | @json"], {
+      maxBuffer: 32 * 1024 * 1024, timeout: 60000, windowsHide: true,
+    });
+    const comments = stdout.trim() ? stdout.trim().split(/\r?\n/).map(line => JSON.parse(line)) : [];
+    return { content: [{ type: "text", text: JSON.stringify({ repository, pullNumber, comments }) }] };
+  } catch (err) {
+    const detail = err.code === "ENOENT" ? "GitHub CLI(gh)를 설치하세요." :
+      `gh auth status와 ${repository} 읽기 권한을 확인하세요. ${err.stderr?.trim() || err.code || ""}`;
+    return { isError: true, content: [{ type: "text", text: "GitHub 조회 실패. " + detail }] };
+  }
+});
+
+await server.connect(new StdioServerTransport());
