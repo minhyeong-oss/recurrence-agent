@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from policy import git, guidance, team_policy
+from policy import PROJECT, git, guidance, policy_file, team_policy
 
 
 def syntax_tree(value):
@@ -63,14 +63,14 @@ def edited_text(original, args):
 def main():
     event = json.load(sys.stdin)
     cwd = Path(event.get("cwd") or os.getcwd()).resolve()
-    os.chdir(cwd)
-    root = Path(os.fsdecode(git("rev-parse", "--show-toplevel")).strip())
+    root = PROJECT
     os.chdir(root)
     entry = team_policy()
     if not entry:
         return 0
     if sys.argv[1] == "start":
-        start()
+        if entry[0]:
+            start()
         return 0
     args = event.get("tool_input", event.get("toolArgs", {}))
     if isinstance(args, str):
@@ -93,7 +93,7 @@ def main():
     after = edited_text(before, args)
     if after is None or after == before:
         return 0
-    signatures = json.loads(git("show", ref + ":recurrence/reviewed-functions.json"))
+    signatures = json.loads(policy_file(ref, "recurrence/reviewed-functions.json"))
     reasons = []
     for rule in applicable:
         item = signatures.get(rule["id"])
