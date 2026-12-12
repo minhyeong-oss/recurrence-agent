@@ -155,6 +155,19 @@ class Lessons(unittest.TestCase):
                 first.db.close()
                 second.db.close()
 
+    def test_11(self):
+        from app.core.rules.models import Listing
+        from app.core.rules.r9_listing import check
+
+        for advertised, written in [(None, None), (None, 0), (0, None), (0, 0)]:
+            with self.subTest(advertised=advertised, written=written):
+                result = check(CheckInput(listing=Listing(deposit=1, monthly_rent=0, maintenance_fee=advertised),
+                                          contract=Contract(deposit=1, monthly_rent=0, maintenance_fee=written)))
+                details = " ".join(d for d in result.details if "관리비" in d)
+                self.assertEqual("광고" in details, advertised is None)
+                self.assertEqual("계약서" in details, written is None)
+                self.assertEqual(result.status, Status.OK if advertised == written == 0 else Status.NOTE)
+
 
 if __name__ == "__main__":
     ids = sys.argv[1:]

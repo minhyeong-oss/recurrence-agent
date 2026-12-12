@@ -21,7 +21,8 @@ def check(inp: CheckInput) -> Finding:
         advertised, written = getattr(inp.listing, key), getattr(inp.contract, key)
         values[key] = {"listing": advertised, "contract": written}
         if advertised is None or written is None:
-            skipped.append(f"{label}: {'광고' if advertised is None else '계약서'}에 금액이 없어 비교하지 못했습니다.")
+            sources = [name for name, amount in (("광고", advertised), ("계약서", written)) if amount is None]
+            skipped.append(f"{label}: {'·'.join(sources)}에 금액이 없어 비교하지 못했습니다.")
         elif advertised != written:
             different.append(f"{label}: 광고 {won(advertised)} / 계약서 {won(written)}")
         else:

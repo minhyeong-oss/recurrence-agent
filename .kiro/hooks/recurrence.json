@@ -1,0 +1,7 @@
+{
+  "version": "v1",
+  "hooks": [
+    {"name": "팀 커밋 규칙 연결", "trigger": "SessionStart", "action": {"type": "command", "command": "python3 recurrence/session_hook.py start"}},
+    {"name": "기존 오류 함수 재도입 차단", "trigger": "PreToolUse", "matcher": "write", "action": {"type": "command", "command": "python3 recurrence/session_hook.py check"}}
+  ]
+}

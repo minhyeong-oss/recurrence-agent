@@ -1,0 +1,46 @@
+{
+  "LC-01": {
+    "symbol": "_same_base",
+    "sha256": "906165cda0d6129a9df5ebf1c4f7436d1d93e9d0d14ba2f7abdbfe878daef3b0"
+  },
+  "LC-02": {
+    "symbol": "check",
+    "sha256": "382a151cec8a311a2c7eff22eda290980013eed73b3e5a250b6efce9d182bf2b"
+  },
+  "LC-03": {
+    "symbol": "check",
+    "sha256": "7cf0c4a0766baead8b5254c682dbcb7ec8b01731c55aa4a0c9f57453996d0593"
+  },
+  "LC-04": {
+    "symbol": "check",
+    "sha256": "7cf0c4a0766baead8b5254c682dbcb7ec8b01731c55aa4a0c9f57453996d0593"
+  },
+  "LC-05": {
+    "symbol": "check",
+    "sha256": "fad974360a9b9f3062c0115db0ef33ecd6dfe48c281dc7b1514f8170d217383f"
+  },
+  "LC-06": {
+    "symbol": "check",
+    "sha256": "0026ab6db62d768d623d264cc84efe7ee18dde770bdd7d623bae4534659228de"
+  },
+  "LC-07": {
+    "symbol": "check",
+    "sha256": "4881ddb00f6c70908161de52c67674729b64173e3a9d7aa4d544fc4184b8737c"
+  },
+  "LC-08": {
+    "symbol": "_build",
+    "sha256": "f48ada44bdba15b22c26be3bbcd4f6c5b2444b547f3479789b7c488251e8294a"
+  },
+  "LC-09": {
+    "symbol": "KnowledgeBase.__init__",
+    "sha256": "bfd04f1387324389dcefaf4fc924d1080a944a0bea62f4f424252fb9ee810d4e"
+  },
+  "LC-10": {
+    "symbol": "Store.act",
+    "sha256": "c19b53d8ceb1314561f07cd131e85e89188e9f95f577c3ae8e5cbf47f9ba01a1"
+  },
+  "LC-11": {
+    "symbol": "check",
+    "sha256": "9bf1db536177a1bbc412dd3a97008ac6b7450808d4f15b862fd5559ccac4a846"
+  }
+}

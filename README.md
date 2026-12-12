@@ -2,7 +2,7 @@
 
 ## 해커톤 배포본에서 MCP 연결하기
 
-이 저장소에는 임대차 점검 앱과 재발 방지 실습용 MCP 연결이 함께 들어 있습니다. 연결 대상은 [Notion 포스트모템](https://app.notion.com/p/43410da254ab818ca056eb8cf456618f)과 [PR #1의 줄 리뷰](https://github.com/minhyeong-oss/recurrence-agent/pull/1/files)입니다. 아래 명령은 두 서비스에서 현재 본문을 읽고 LC-01부터 LC-10까지 같은 리뷰 링크를 가리키는지 검사합니다.
+이 저장소에는 임대차 점검 앱과 재발 방지 실습용 MCP 연결이 함께 들어 있습니다. 연결 대상은 [Notion 포스트모템](https://app.notion.com/p/43410da254ab818ca056eb8cf456618f)과 [PR #1의 줄 리뷰](https://github.com/minhyeong-oss/recurrence-agent/pull/1/files)입니다. 아래 명령은 두 서비스에서 현재 본문을 읽고 등록된 LC 항목이 같은 리뷰 링크를 가리키는지 검사합니다.
 
 1. 이 비공개 저장소를 clone하거나 GitHub Release의 Source code (zip)을 풀고, 저장소 최상위 폴더에서 터미널을 엽니다.
 2. Node.js 22.12 이상과 GitHub CLI를 설치합니다. GitHub에는 이 저장소를 읽을 수 있는 계정으로 로그인합니다. Notion 계정에는 위 포스트모템 페이지의 열람 권한이 필요합니다. 팀원은 페이지 소유자에게 해당 페이지 공유를 요청할 수 있습니다.
@@ -14,7 +14,7 @@ npm --prefix mcp ci --ignore-scripts
 npm --prefix mcp run verify
 ```
 
-첫 검증 때 브라우저에서 Notion 로그인을 승인합니다. 성공하면 터미널에 실제 리뷰 링크 10개와 `Notion 포스트모템과 GitHub 줄 리뷰 10/10 일치`가 표시됩니다. 조회 오류, 누락된 항목 또는 잘못 연결된 링크가 있으면 명령이 실패합니다. 로그인 정보는 각 사용자의 컴퓨터에 보관됩니다.
+첫 검증 때 브라우저에서 Notion 로그인을 승인합니다. 성공하면 터미널에 실제 리뷰 링크와 일치 건수가 표시됩니다. 조회 오류, 누락된 항목 또는 잘못 연결된 링크가 있으면 명령이 실패합니다. 로그인 정보는 각 사용자의 컴퓨터에 보관됩니다.
 
 **에이전트에서 사용하기** — 의존성 설치 후 같은 폴더를 Kiro IDE 또는 MCP를 지원하는 VS Code에서 엽니다. 프로젝트 MCP 설정에 등록된 `notion`과 `leaseReviews`를 시작하고 요청되는 로그인을 승인합니다. IDE와 터미널은 Notion 인증을 각각 요청할 수 있습니다. Notion의 페이지 조회 도구와 `leaseReviews`의 `read_pr_review_comments`를 한 대화에서 사용할 수 있습니다. GitHub 도구는 로그인한 GitHub CLI를 통해 지정된 PR의 줄 리뷰를 모든 페이지에서 수집합니다. 원본 위치는 [연결 대상 설정](mcp/sources.json)에 있습니다.
 
@@ -36,18 +36,18 @@ npm --prefix mcp run extract
 
 Python 3.11 환경에서 `python3 -m pip install pyyaml numpy kiwipiepy rank_bm25`를 실행합니다. 단일 교훈은 `python3 recurrence/probes.py LC-03`으로 확인할 수 있습니다. 배포본의 임대차 앱에는 실습 대상 결함이 남아 있어서 해당 시험은 수정 전에는 실패합니다.
 
-Git clone에서는 팀이 검토한 제안 ID를 아래 명령에 넣어 이 복사본에서 사용할 수 있습니다. 기존 커밋 Hook이 있다면 그 Hook에서 `recurrence/hooks/pre-commit`을 호출하세요. 별도의 Hook이 없는 복사본에서는 다음 두 명령으로 연결합니다.
+### 팀원 세션에 적용하기
 
-```sh
-git config --local recurrence.bundle <제안-ID>
-git config --local core.hooksPath recurrence/hooks
-```
+팀원은 최신 main을 clone하거나 현재 작업 브랜치에 병합합니다. 신뢰한 프로젝트에서 저장소 Hook을 허용한 Kiro IDE 1.x/CLI V3, Claude Code, VS Code Copilot의 새 세션에는 저장소에 포함된 세션 시작 및 도구 실행 전 Hook이 로드됩니다. Python 3.11과 위 행동 시험 의존성을 실행 환경에 준비하세요. 세션마다 MCP 로그인을 다시 할 필요는 없습니다.
 
-이후 `git commit`을 실행하면 변경된 대상 파일의 규칙만 스테이징한 내용으로 검사합니다. 실패하면 커밋을 차단하고 대안 Skill의 절차를 같은 터미널에 표시합니다. 절차에 따라 수정하고 다시 스테이징한 뒤 커밋합니다. 팀이 `recurrence/selected.json`을 병합하면 개별 제안 ID 설정을 생략할 수 있습니다. ZIP에서도 교훈 생성과 단일 시험을 사용할 수 있고, Git 커밋 Hook을 사용하려면 Git 작업 트리가 필요합니다.
+- 새 세션에서는 현재 체크아웃과 로컬 origin/main 양쪽에 병합된 팀 선택 파일을 읽습니다. 리뷰 브랜치에만 있는 후보는 팀 기본값에 들어가지 않습니다. 기존 로컬 제안 고정보다 병합된 팀 기본값을 우선합니다.
+- 구조화된 파일 생성·교체 도구가 검토한 파일에서 과거 오류 함수의 구문 구조를 다시 도입하려 하면 파일을 쓰기 전에 차단합니다. 안내에 포스트모템, 해당 PR 줄 리뷰, 대안 Skill 경로와 절차가 함께 표시됩니다.
+- 세션 시작 Hook은 다른 Git Hook이 없는 clone에 커밋 Hook을 자동 연결합니다. 커밋 직전에는 스테이징한 파일에 적용되는 행동 시험을 실행합니다. 이 검사는 철자나 구현 모양이 달라도 같은 결함이 재현되면 커밋을 중지합니다.
+- 기존 커스텀 Hook이 있는 팀원은 기존 pre-commit에서 `recurrence/hooks/pre-commit`을 호출합니다. 일반 터미널만 사용하는 새 clone은 `git config --local core.hooksPath recurrence/hooks`로 연결할 수 있습니다. 셸로 직접 파일을 쓰거나 편집기에서 수동 저장하는 경우에는 커밋 시점에 검사합니다.
 
 ### Notion 팀 검토함
 
-팀 공동 페이지에 제목 2 블록 `GitHub 제안 현황`을 만듭니다. 이 페이지 ID는 환경 변수 `RECURRENCE_REVIEW_PAGE` 또는 `mcp/sources.json`의 `reviewPageId`에 지정합니다. GitHub에 제안할 계정은 해당 저장소에 브랜치와 PR을 만들 수 있어야 하며 Notion 연결 계정에는 검토함 편집 권한이 필요합니다.
+기본 게시 위치는 [재발 방지 · PR 검토함](https://app.notion.com/p/43410da254ab8120bfffcd0d8a6acb29)입니다. 게시 위치를 바꾸려면 팀 공동 페이지에 제목 2 블록 `GitHub 제안 현황`을 만듭니다. 이 페이지 ID는 환경 변수 `RECURRENCE_REVIEW_PAGE` 또는 `mcp/sources.json`의 `reviewPageId`에 지정합니다. GitHub에 제안할 계정은 해당 저장소에 브랜치와 PR을 만들 수 있어야 하며 Notion 연결 계정에는 검토함 편집 권한이 필요합니다.
 
 ```sh
 npm --prefix mcp run propose

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{"type": "command", "command": "python3 recurrence/session_hook.py start"}],
+    "preToolUse": [{"type": "command", "command": "python3 recurrence/session_hook.py copilot"}]
+  }
+}

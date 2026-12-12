@@ -8,24 +8,23 @@ import sys
 import tempfile
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args])
+from policy import git, team_policy, guidance
 
 
 def main():
     root = Path(os.fsdecode(git("rev-parse", "--show-toplevel")).strip())
     os.chdir(root)
-    selected = subprocess.run(["git", "config", "--get", "recurrence.bundle"], capture_output=True, text=True)
-    if selected.returncode == 0:
-        bundle = selected.stdout.strip()
-    elif selected.returncode == 1 and (root / "recurrence/selected.json").exists():
-        bundle = json.loads((root / "recurrence/selected.json").read_text())["bundle"]
+    team = team_policy()
+    if team:
+        ref, folder, rules = team
     else:
-        sys.exit("활성화할 제안을 선택하세요. README의 Git Hook 설정을 확인하세요.")
-    if not re.fullmatch(r"[a-f0-9]{64}", bundle):
-        sys.exit("선택한 제안 식별자가 잘못되었습니다.")
-    proposal = root / "recurrence/proposals" / bundle
-    rules = json.loads((proposal / "rules.json").read_text(encoding="utf-8"))
+        pinned = subprocess.run(["git", "config", "--get", "recurrence.bundle"], capture_output=True, text=True)
+        bundle = pinned.stdout.strip()
+        if not re.fullmatch(r"[a-f0-9]{64}", bundle):
+            return 0
+        folder = "recurrence/proposals/" + bundle
+        ref = "HEAD"
+        rules = json.loads(git("show", ref + ":" + folder + "/rules.json"))
     paths = set(os.fsdecode(git("diff", "--cached", "--no-renames", "--name-only", "-z")).split("\0"))
     pending = [rule for rule in rules if rule["path"] in paths]
     if not pending:
@@ -37,10 +36,7 @@ def main():
             cmd = [sys.executable, str(root / "recurrence/probes.py"), rule["probe"]]
             if subprocess.run(cmd, cwd=tmp).returncode:
                 failed = True
-                print(f'커밋 차단 {rule["id"]} · {rule["block"]}', file=sys.stderr)
-                skill = proposal / rule["skill"]
-                print(skill.relative_to(root), file=sys.stderr)
-                print(skill.read_text(encoding="utf-8"), file=sys.stderr)
+                print(guidance(ref, folder, rule), file=sys.stderr)
     return int(failed)
 
 
