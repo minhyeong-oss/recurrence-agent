@@ -18,6 +18,31 @@ npm --prefix mcp run verify
 
 **에이전트에서 사용하기** — 의존성 설치 후 같은 폴더를 Kiro IDE 또는 MCP를 지원하는 VS Code에서 엽니다. 프로젝트 MCP 설정에 등록된 `notion`과 `leaseReviews`를 시작하고 요청되는 로그인을 승인합니다. IDE와 터미널은 Notion 인증을 각각 요청할 수 있습니다. Notion의 페이지 조회 도구와 `leaseReviews`의 `read_pr_review_comments`를 한 대화에서 사용할 수 있습니다. GitHub 도구는 로그인한 GitHub CLI를 통해 지정된 PR의 줄 리뷰를 모든 페이지에서 수집합니다. 원본 위치는 [연결 대상 설정](mcp/sources.json)에 있습니다.
 
+### 교훈에서 Hook 규칙과 대안 Skill 생성하기
+
+위 로그인과 npm 설치를 마친 뒤 저장소 루트에서 실행합니다.
+
+```sh
+npm --prefix mcp run extract
+```
+
+[교훈 추출 Skill](.kiro/skills/extract-lesson/SKILL.md)에 따라 정리한 각 교훈에는 차단할 행동, 허용할 대조 사례, 대신 할 절차, 검증 시험이 있습니다. 추출 명령은 두 MCP의 현재 본문을 다시 확인한 뒤 `recurrence/proposals/<제안 ID>/rules.json`과 그 안의 `skills/resolve-lc-XX/SKILL.md`를 함께 생성합니다. 각 규칙에는 해당 Skill 경로와 근거가 된 Notion·PR 링크가 있습니다. 같은 입력은 같은 제안을 재사용합니다. 새로운 교훈이나 원문 변경이 발견되면 추출 Skill에 따라 해석과 시험을 검토합니다.
+
+**예시 LC-03** — 영업정지를 영업 중으로 판정하는 변경을 막습니다. 대안 Skill은 조회 상태 전체 값을 구분하고 영업중·영업정지·미등록을 각각 검사하도록 안내합니다.
+
+### 생성한 규칙을 Git 커밋에서 시험하기
+
+Python 3.11 환경에서 `python3 -m pip install pyyaml numpy kiwipiepy rank_bm25`를 실행합니다. 단일 교훈은 `python3 recurrence/probes.py LC-03`으로 확인할 수 있습니다. 배포본의 임대차 앱에는 실습 대상 결함이 남아 있어서 해당 시험은 수정 전에는 실패합니다.
+
+Git clone에서는 팀이 검토한 제안 ID를 아래 명령에 넣어 이 복사본에서 사용할 수 있습니다. 기존 커밋 Hook이 있다면 그 Hook에서 `recurrence/hooks/pre-commit`을 호출하세요. 별도의 Hook이 없는 복사본에서는 다음 두 명령으로 연결합니다.
+
+```sh
+git config --local recurrence.bundle <제안-ID>
+git config --local core.hooksPath recurrence/hooks
+```
+
+이후 `git commit`을 실행하면 변경된 대상 파일의 규칙만 스테이징한 내용으로 검사합니다. 실패하면 커밋을 차단하고 대안 Skill의 절차를 같은 터미널에 표시합니다. 절차에 따라 수정하고 다시 스테이징한 뒤 커밋합니다. 팀이 `recurrence/selected.json`을 병합하면 개별 제안 ID 설정을 생략할 수 있습니다. ZIP에서도 교훈 생성과 단일 시험을 사용할 수 있고, Git 커밋 Hook을 사용하려면 Git 작업 트리가 필요합니다.
+
 > 청년 전·월세 상담 창구에 들어오는 문의를 AI가 먼저 분류하고 **근거가 붙은 회신 초안**까지 준비합니다. 담당자는 확인하고 승인만 하면 됩니다.
 
 ENSAPIA AI 해커톤 · CHALLENGE 02 「서비스 운영을 돕는 AI 에이전트 만들기」 · 팀 파송송계란탁 · **개발 중**

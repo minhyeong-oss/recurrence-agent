@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "${RECURRENCE_PYTHON:-python3}" recurrence/pre_commit.py

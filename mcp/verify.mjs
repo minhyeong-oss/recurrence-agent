@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { matchReviews } from "./match-reviews.mjs";
+import { generate } from "./extract.mjs";
 
 const local = name => fileURLToPath(new URL(name, import.meta.url));
 const source = JSON.parse(await readFile(local("./sources.json")));
@@ -42,8 +43,13 @@ try {
     "--auth-timeout", "240"], ["notion-fetch", "fetch"], { id: source.notionPageId }, ["MCP_REMOTE_CONFIG_DIR"]);
   let page = raw;
   try { page = JSON.parse(raw).text ?? raw; } catch { /* The server can also return Markdown directly. */ }
-  for (const { id, url } of matchReviews(page, reviews.comments)) console.log(`${id}  ${url}`);
-  console.log("Notion 포스트모템과 GitHub 줄 리뷰 10/10 일치");
+  const matched = matchReviews(page, reviews.comments);
+  for (const { id, url } of matched) console.log(`${id}  ${url}`);
+  console.log(`Notion 포스트모템과 GitHub 줄 리뷰 ${matched.length}/${matched.length} 일치`);
+  if (process.argv.includes("--extract")) {
+    const bundle = await generate(page, reviews.comments, matched, source.notionPageId);
+    console.log(`Hook 규칙과 대안 Skill ${matched.length}쌍 · recurrence/proposals/${bundle}`);
+  }
 } catch (err) {
   console.error(err.message);
   process.exitCode = 1;
