@@ -32,6 +32,8 @@ npm --prefix mcp run extract
 
 ### 생성한 규칙을 Git 커밋에서 시험하기
 
+팀 제안은 아래의 **Notion 팀 검토함** 절차에서 진행합니다.
+
 Python 3.11 환경에서 `python3 -m pip install pyyaml numpy kiwipiepy rank_bm25`를 실행합니다. 단일 교훈은 `python3 recurrence/probes.py LC-03`으로 확인할 수 있습니다. 배포본의 임대차 앱에는 실습 대상 결함이 남아 있어서 해당 시험은 수정 전에는 실패합니다.
 
 Git clone에서는 팀이 검토한 제안 ID를 아래 명령에 넣어 이 복사본에서 사용할 수 있습니다. 기존 커밋 Hook이 있다면 그 Hook에서 `recurrence/hooks/pre-commit`을 호출하세요. 별도의 Hook이 없는 복사본에서는 다음 두 명령으로 연결합니다.
@@ -42,6 +44,25 @@ git config --local core.hooksPath recurrence/hooks
 ```
 
 이후 `git commit`을 실행하면 변경된 대상 파일의 규칙만 스테이징한 내용으로 검사합니다. 실패하면 커밋을 차단하고 대안 Skill의 절차를 같은 터미널에 표시합니다. 절차에 따라 수정하고 다시 스테이징한 뒤 커밋합니다. 팀이 `recurrence/selected.json`을 병합하면 개별 제안 ID 설정을 생략할 수 있습니다. ZIP에서도 교훈 생성과 단일 시험을 사용할 수 있고, Git 커밋 Hook을 사용하려면 Git 작업 트리가 필요합니다.
+
+### Notion 팀 검토함
+
+팀 공동 페이지에 제목 2 블록 `GitHub 제안 현황`을 만듭니다. 이 페이지 ID는 환경 변수 `RECURRENCE_REVIEW_PAGE` 또는 `mcp/sources.json`의 `reviewPageId`에 지정합니다. GitHub에 제안할 계정은 해당 저장소에 브랜치와 PR을 만들 수 있어야 하며 Notion 연결 계정에는 검토함 편집 권한이 필요합니다.
+
+```sh
+npm --prefix mcp run propose
+```
+
+명령은 두 MCP 원문을 다시 읽고 생성물을 검토 브랜치와 PR로 제출한 뒤 Notion에 해당 PR의 링크와 상태를 게시합니다. 동일한 제안은 기존 PR을 재사용합니다. Notion 게시가 실패하면 권한을 확인한 뒤 같은 명령을 다시 실행합니다.
+
+팀원은 Notion에서 PR 링크를 열고 GitHub의 **Files changed → Review changes**에서 **Approve** 또는 **Request changes**를 선택합니다. 팀원이 PR을 병합하거나 닫으면 그 결과도 구별해 표시합니다. Notion에 게시된 항목은 페이지를 열람할 수 있는 팀원에게 보입니다.
+
+```sh
+npm --prefix mcp run reviews
+npm --prefix mcp run reviews -- --watch
+```
+
+첫 명령은 제안 PR 상태를 한 번 갱신합니다. 두 번째 명령을 팀 실행기 한 곳에서 켜 두면 60초마다 검토 결과를 읽어 같은 행을 갱신합니다. Ctrl+C로 종료합니다. 자동 갱신은 실행기가 가동되는 동안 동작합니다.
 
 > 청년 전·월세 상담 창구에 들어오는 문의를 AI가 먼저 분류하고 **근거가 붙은 회신 초안**까지 준비합니다. 담당자는 확인하고 승인만 하면 됩니다.
 

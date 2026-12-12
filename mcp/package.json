@@ -8,7 +8,9 @@
   },
   "scripts": {
     "verify": "node verify.mjs",
-    "extract": "node verify.mjs --extract"
+    "extract": "node verify.mjs --extract",
+    "propose": "node verify.mjs --extract --propose",
+    "reviews": "node review-board.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
