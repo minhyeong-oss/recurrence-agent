@@ -40,7 +40,16 @@ export async function propose(bundle, kind = "bundle") {
     const rules = JSON.parse(rulesText);
     title = "재발 방지 Hook 규칙과 대안 Skill " + rules.length + "쌍 검토";
     files = { [dir + "rules.json"]: rulesText, "recurrence/selected.json": JSON.stringify({ bundle }, null, 2) + "\n" };
+    for (const name of ["recurrence/lessons.json", "recurrence/probes.py", "recurrence/reviewed-functions.json"]) {
+      files[name] = await readFile(local("../" + name), "utf8");
+    }
+    const signatures = JSON.parse(files["recurrence/reviewed-functions.json"]);
     for (const rule of rules) {
+      if (!/^LC-\d+$/.test(rule.id) ||
+          !new RegExp("^    def test_" + rule.id.slice(3) + "\\(self\\):", "m").test(files["recurrence/probes.py"])) {
+        throw Error("실행 후보의 회귀 시험을 추가하세요. " + rule.id);
+      }
+      if (!signatures[rule.id] && !rule.commandArgv) throw Error("실행 전 차단 조건을 검토하세요. " + rule.id);
       if (!/^skills\/resolve-lc-\d+\/SKILL\.md$/.test(rule.skill)) throw Error("대안 Skill 경로를 확인하세요.");
       files[dir + rule.skill] = await readFile(local("../" + dir + rule.skill), "utf8");
     }
