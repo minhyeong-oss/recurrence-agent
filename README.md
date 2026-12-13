@@ -38,9 +38,46 @@ sh start.sh
 
 **평가자가 보는 결과.** 공개 실행기는 GitHub MCP로 PR 리뷰를 읽고 Notion MCP의 인증 요구 응답을 확인합니다. 11개 규칙을 시험한 뒤 같은 Hook 세션의 LC-11 차단과 대안 시험 `OK`가 이력으로 연결되는지 검사합니다. 이 모드는 고정된 도구 이벤트를 사용합니다. Bedrock은 배포된 LC-12 산출물을 확인합니다. [LC-12 팀 리뷰 PR](https://github.com/minhyeong-oss/recurrence-agent/pull/4)
 
-**실제 연결을 확인할 때.** 인증된 Claude Code가 있으면 `sh start.sh --claude`로 실제 세션에서 복원 요청을 한 번 보냅니다. 비공개 Notion 원문까지 새로 읽으려면 해당 페이지 열람 권한이 있는 계정으로 `sh start.sh --live`를 실행하세요. 원격 Linux에서 처음 인증할 때는 브라우저의 OAuth 콜백을 해당 머신에 연결해야 합니다.
+### Claude Code에서 LC-11 시연하기
 
-**다른 팀이 계속 쓸 때.** 담당자가 플러그인 폴더에서 `sh start.sh --team ../my-project`를 실행한 뒤 자기 팀의 Notion 페이지와 GitHub PR을 지정합니다. 팀의 기존 테스트를 차단 규칙에 연결해 검토받습니다. 다른 팀원은 설치 변경과 규칙이 병합된 팀 저장소를 받아 Claude Code에서 엽니다. [팀 설치·새 규칙 추가 가이드](https://github.com/minhyeong-oss/recurrence-agent/blob/main/docs/team-setup.md)
+로그인한 Claude Code가 있는 환경에서 저장소 루트의 터미널에 아래 명령을 입력합니다. 실행기가 전체 규칙 11개를 시험한 뒤 실제 Claude 세션을 열고, 이전 버전의 파일을 복원해 달라는 요청을 한 번 보냅니다. 처음 연 폴더에서는 프로젝트 설정을 확인하고 신뢰를 승인합니다.
+
+```sh
+sh start.sh --claude
+```
+
+| 기획 피드백 | 실제 Claude Code에서 확인한 동작 |
+| --- | --- |
+| “내가 따로 부르지 않아도 자동으로” | 복원 요청에 Skill 이름과 테스트 지시를 넣지 않았습니다. PreToolUse Hook이 복원을 막고 승인된 대안 Skill의 본문을 Claude에 전달했습니다. Claude가 그 절차에 따라 `python3 recurrence/probes.py LC-11`을 실행했습니다. |
+| “세션 한 바퀴” | v1.5.1의 한 세션(`b8b2d227fcdf9610d48f`)에서 15:45:39에 복원 차단(`block-shell`), 15:45:48에 대안 시험 통과(`probe-passed`)가 기록됐습니다(한국 시각). 두 번째 이벤트는 첫 번째 이벤트를 가리키며, 대상 파일은 그대로였습니다. |
+
+이 시연에서 자동으로 실행하는 것은 대안 Skill에 적힌 회귀 시험입니다. Hook이 Skill 본문을 읽고 Claude가 Bash로 시험을 실행합니다. 별도의 Claude `Skill` 도구 호출을 검증한 것은 아닙니다. 세션 종료 시 시험이 남아 있으면 Stop Hook이 한 번 더 실행을 안내합니다. 사용자가 도구 실행을 거부하면 해당 세션은 시험 통과로 기록되지 않습니다. [Hook 구현](recurrence/session_hook.py) · [Skill 본문을 전달하는 코드](recurrence/policy.py) · [v1.5.1 실제 세션 보고서가 포함된 제출 ZIP](https://github.com/minhyeong-oss/recurrence-agent/releases/download/mcp-v1.5.1/submission.zip) · [Ubuntu에서 수행한 별도 통합 시험](https://github.com/minhyeong-oss/recurrence-agent/actions/runs/49078047030)
+
+### EC2 code-server에서 비공개 Notion 원문까지 확인하기
+
+1. 맥에서 평소 쓰는 EC2 SSH 접속 명령에 `-N -o ExitOnForwardFailure=yes -L 127.0.0.1:9553:127.0.0.1:9553`을 호스트명 앞에 넣고 그 터미널을 열어 둡니다. 9553은 SSH 터널로 전달되므로 별도 인바운드 규칙이 필요하지 않습니다. EC2 로그에 다른 콜백 포트가 표시되면 두 포트 번호를 그 값으로 맞춥니다.
+2. EC2의 저장소 루트에서 아래 명령을 실행합니다. 터미널에 `Please authorize this client by visiting:`이 뜨면 **바로 아래의 긴 Notion 승인 URL**을 맥 브라우저에서 엽니다. 포스트모템을 읽을 수 있는 계정과 워크스페이스를 선택합니다.
+
+```sh
+sh start.sh --live && sh start.sh --claude
+```
+
+| 터미널 또는 브라우저에 보이는 내용 | 의미와 다음 행동 |
+| --- | --- |
+| `Cannot GET /` | 콜백 서버의 첫 페이지를 연 상태입니다. 터미널이 출력한 Notion 승인 URL을 엽니다. 승인 후 브라우저가 자동으로 `/oauth/callback`으로 이동합니다. |
+| `Auth code received` 뒤 `object_not_found` | 인증 응답은 도착했지만 대상 페이지 조회에 실패했습니다. 브라우저에서 [예제 포스트모템](https://app.notion.com/p/43410da254ab818ca056eb8cf456618f)이 열리는 계정과 워크스페이스를 확인하세요. 자체 팀 설치에서는 `mcp/sources.json`의 페이지 ID와 해당 페이지의 열람 권한도 확인합니다. |
+| `LC-01~12 대조 완료` | 비공개 원문 대조에 성공했습니다. 나머지 시험을 통과하면 이어서 실제 Claude 시연이 시작됩니다. |
+
+다른 워크스페이스로 다시 인증하려면 EC2의 같은 터미널에서 아래 두 줄을 실행하세요. 별도의 인증 폴더를 사용하므로 이전 연결을 보존합니다.
+
+```sh
+export MCP_REMOTE_CONFIG_DIR="$(mktemp -d "$HOME/.mcp-notion-team.XXXXXX")"
+sh start.sh --live && sh start.sh --claude
+```
+
+### 다른 팀 저장소에 설치하기
+
+담당자가 플러그인 폴더에서 `sh start.sh --team ../my-project`를 실행한 뒤 자기 팀의 Notion 페이지와 GitHub PR을 지정합니다. 팀의 기존 테스트를 차단 규칙에 연결해 검토받습니다. 다른 팀원은 설치 변경과 규칙이 병합된 팀 저장소를 받아 Claude Code에서 엽니다. [팀 설치·새 규칙 추가 가이드](https://github.com/minhyeong-oss/recurrence-agent/blob/main/docs/team-setup.md)
 
 ## 검증 결과와 적용 범위
 
