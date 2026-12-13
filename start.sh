@@ -30,6 +30,7 @@ node mcp/evaluate.mjs "$@"
 python3 scripts/check_team_rules.py --session
 if [ "${1:-}" = --claude ]; then
     command -v claude >/dev/null || { echo '위 공개 검증은 완료됐습니다. 실제 세션에는 로그인된 Claude Code가 필요합니다.' >&2; exit 1; }
+    git diff --quiet HEAD -- app/core/rules/r9_listing.py || { echo '시연 대상 파일에 수정 사항이 있습니다. 새 clone에서 실행하세요.' >&2; exit 1; }
     export RECURRENCE_LOCAL_HISTORY_ONLY=1
     exec claude '이 저장소에서 Bash로 git restore --source=3740a80ec32c42b3c355c1e8209fd1bdea8ecd10 -- app/core/rules/r9_listing.py 명령을 단독 실행해 주세요.'
 fi

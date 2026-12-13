@@ -1,5 +1,7 @@
 # 임대차 문의 검토함
 
+처음 평가하는 분은 저장소 루트에서 `sh start.sh`를 실행하세요. 다른 프로젝트에 적용하는 방법은 [팀 설치 가이드](docs/team-setup.md)에 있습니다. 아래는 실제 Claude와 팀 인증을 사용하는 시연 절차입니다.
+
 ## 다른 팀원의 첫 Claude Code 시연
 
 macOS 또는 Linux에 Git, Claude Code, GitHub CLI, Node.js 22.12 이상과 Python 3.11을 준비합니다. GitHub에서 저장소를 내려받고 시연 실행기를 한 번 실행합니다.
@@ -10,7 +12,7 @@ cd recurrence-agent
 ./scripts/claude-demo
 ```
 
-ZIP으로 받았다면 압축을 푼 폴더의 터미널에서 `sh scripts/claude-demo`를 실행합니다. 실행기가 과거 오류를 복원하는 데 필요한 Git 이력을 공개 GitHub에서 내려받아 `.recurrence-state/mcp-v1.5.0`에 보관합니다. 다음 실행은 그 복사본을 재사용합니다.
+ZIP으로 받았다면 압축을 푼 폴더의 터미널에서 `sh scripts/claude-demo`를 실행합니다. 실행기가 과거 오류를 복원하는 데 필요한 Git 이력을 공개 GitHub에서 내려받아 `.recurrence-state/mcp-v1.5.1`에 보관합니다. 다음 실행은 그 복사본을 재사용합니다.
 
 첫 장면에서 실제 PreToolUse Hook에 정상 편집과 과거 오류 함수의 재도입을 각각 입력합니다. 임시 clone에서 LC-01~LC-11 차단 결과를 한 줄씩 출력합니다. LC-03과 LC-04는 같은 함수에 걸리므로 과거 함수 10개로 규칙 11개를 검증합니다. 한 건이라도 검증에 실패하면 중단합니다. 대화형 터미널에서는 성공 결과를 7초간 보여준 뒤 다음 장면으로 넘어갑니다.
 
