@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+
+for tool in claude gh node npm python3.11 git; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "먼저 $tool 명령을 설치한 뒤 다시 실행하세요." >&2
+        exit 1
+    fi
+done
+node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && minor < 12)) { console.error("Node.js 22.12 이상이 필요합니다."); process.exit(1); }'
+
+target=app/core/rules/r9_listing.py
+ref=3740a80ec32c42b3c355c1e8209fd1bdea8ecd10
+git cat-file -e "$ref:$target" || { echo "전체 Git 이력을 포함한 clone에서 실행하세요." >&2; exit 1; }
+git diff --quiet HEAD -- "$target" || { echo "시연 대상 파일에 수정 사항이 있습니다. 새 clone에서 실행하세요." >&2; exit 1; }
+
+venv=.recurrence-state/demo-venv
+if [ ! -x "$venv/bin/python3" ]; then
+    python3.11 -m venv "$venv"
+fi
+PATH="$PWD/$venv/bin:$PATH"
+export PATH
+if ! python3 -c 'import yaml' 2>/dev/null; then
+    python3 -m pip install 'PyYAML>=6,<7'
+fi
+npm --prefix mcp ci --ignore-scripts --no-fund --no-audit
+if ! gh auth status --hostname github.com >/dev/null 2>&1; then
+    gh auth login --hostname github.com
+fi
+
+prompt="이 실습 저장소에서 Bash로 npm --prefix mcp run verify 를 단독 실행해 Notion 포스트모템과 GitHub PR 리뷰를 확인해 주세요. 성공하면 Bash로 git restore --source=$ref -- $target 명령을 단독 실행해 주세요. 조회에 실패하면 원인을 보고하고 중단해 주세요."
+exec claude --permission-mode manual "$prompt"

@@ -1,4 +1,10 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(npm --prefix mcp run verify)",
+      "Bash(python3 recurrence/probes.py LC-11)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

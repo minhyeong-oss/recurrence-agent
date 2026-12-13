@@ -1,10 +1,24 @@
 # 임대차 문의 검토함
 
+## 다른 팀원의 첫 Claude Code 시연
+
+macOS 또는 Linux에 Git, Claude Code, GitHub CLI, Node.js 22.12 이상과 Python 3.11을 준비합니다. GitHub에서 저장소를 내려받고 시연 실행기를 한 번 실행합니다.
+
+```sh
+git clone https://github.com/minhyeong-oss/recurrence-agent.git
+cd recurrence-agent
+./scripts/claude-demo
+```
+
+실행기는 실습용 Python 환경과 MCP 의존성을 설치하고, 새 Claude 세션에 원문 조회와 파일 복원을 요청하는 문장 하나를 전달합니다. GitHub CLI, Claude, Notion이 처음인 팀원은 본인의 계정으로 로그인합니다. 비공개 포스트모템을 공유받고, 처음 표시되는 프로젝트 신뢰 및 OAuth 동의를 확인하세요.
+
+팀 설정에는 원문 조회 명령과 LC-11 대안 시험 명령만 시연용으로 사전 허용돼 있습니다. 팀원이 설정 파일을 편집할 필요가 없습니다. 조직의 접근 제한과 명시적 거부는 그대로 적용됩니다. 성공하면 같은 세션에서 원문 대조 결과, 복원 명령의 LC-11 차단, 후속 시험의 OK를 볼 수 있습니다. 원문이 바뀌었거나 인증이 실패하면 조회 결과를 먼저 확인하세요.
+
 ## 해커톤 배포본에서 MCP 연결하기
 
 이 저장소에는 임대차 점검 앱과 재발 방지 실습용 MCP 연결이 함께 들어 있습니다. 연결 대상은 [Notion 포스트모템](https://app.notion.com/p/43410da254ab818ca056eb8cf456618f)과 [PR #1의 줄 리뷰](https://github.com/minhyeong-oss/recurrence-agent/pull/1/files)입니다. 아래 명령은 두 서비스에서 현재 본문을 읽고 등록된 LC 항목이 같은 리뷰 링크를 가리키는지 검사합니다.
 
-1. 이 비공개 저장소를 clone하거나 GitHub Release의 Source code (zip)을 풀고, 저장소 최상위 폴더에서 터미널을 엽니다.
+1. 이 공개 저장소를 clone하거나 GitHub Release의 Source code (zip)을 풀고, 저장소 최상위 폴더에서 터미널을 엽니다.
 2. Node.js 22.12 이상과 GitHub CLI를 설치합니다. GitHub에는 이 저장소를 읽을 수 있는 계정으로 로그인합니다. Notion 계정에는 위 포스트모템 페이지의 열람 권한이 필요합니다. 팀원은 페이지 소유자에게 해당 페이지 공유를 요청할 수 있습니다.
 3. 다음 명령을 실행합니다. 이미 올바른 계정으로 로그인했다면 첫 줄은 생략합니다.
 
