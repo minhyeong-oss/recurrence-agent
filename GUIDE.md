@@ -10,7 +10,7 @@ cd recurrence-agent
 ./scripts/claude-demo
 ```
 
-ZIP으로 받았다면 압축을 푼 폴더의 터미널에서 `sh scripts/claude-demo`를 실행합니다. 실행기가 과거 오류를 복원하는 데 필요한 Git 이력을 공개 GitHub에서 내려받아 `.recurrence-state/mcp-v1.4.3`에 보관합니다. 다음 실행은 그 복사본을 재사용합니다.
+ZIP으로 받았다면 압축을 푼 폴더의 터미널에서 `sh scripts/claude-demo`를 실행합니다. 실행기가 과거 오류를 복원하는 데 필요한 Git 이력을 공개 GitHub에서 내려받아 `.recurrence-state/mcp-v1.5.0`에 보관합니다. 다음 실행은 그 복사본을 재사용합니다.
 
 첫 장면에서 실제 PreToolUse Hook에 정상 편집과 과거 오류 함수의 재도입을 각각 입력합니다. 임시 clone에서 LC-01~LC-11 차단 결과를 한 줄씩 출력합니다. LC-03과 LC-04는 같은 함수에 걸리므로 과거 함수 10개로 규칙 11개를 검증합니다. 한 건이라도 검증에 실패하면 중단합니다. 대화형 터미널에서는 성공 결과를 7초간 보여준 뒤 다음 장면으로 넘어갑니다.
 
@@ -384,3 +384,16 @@ python -m pytest tests -q
 
 - [1] 일요신문, 「성남시, 청년 전월세 계약 지원 정책 '효과 미미'」, 2026.3.13.
 - [2] 국가데이터처, 「인구총조사」, '데이터로 보는 성남시', 2025.9.11.
+
+
+## Amazon Bedrock으로 새 리뷰에서 교훈 추출하기
+
+프로젝트 루트에서 `npm --prefix mcp ci`로 의존성을 설치합니다. Notion과 GitHub 원문 읽기 권한, AWS CLI v2의 유효한 자격 증명, 선택한 모델에 대한 `bedrock:InvokeModel` 권한이 필요합니다.
+
+```sh
+AWS_REGION=us-east-1 RECURRENCE_EXTRACT_PROVIDER=bedrock RECURRENCE_BEDROCK_MODEL=amazon.nova-lite-v1:0 npm --prefix mcp run extract
+```
+
+새 원문이 있으면 해당 사고 단락과 줄 리뷰 본문을 모델에 보냅니다. 결과는 `recurrence/drafts/<키>/draft.json`과 같은 폴더의 `SKILL.md`에 저장합니다. 같은 원문·모델·리전으로 이미 생성된 초안은 재사용합니다. 승인과 병합은 별도 검토 단계입니다. 기존 규칙을 적용하는 Hook에는 AWS 인증이 필요하지 않습니다.
+
+LC-12 실증에서는 MCP로 수집한 원문 한 쌍을 EC2로 전달하고 빈 결과 폴더에서 호출했습니다. [모델 응답을 담은 초안](docs/evidence/lc-12-bedrock/draft.json)과 [대안 절차](docs/evidence/lc-12-bedrock/SKILL.md)에서 인용·모델·토큰·시험 제안을 확인할 수 있습니다.

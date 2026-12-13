@@ -1,0 +1,29 @@
+{
+  "id": "LC-12",
+  "path": "app/core/rules/r5_residential.py",
+  "status": "candidate",
+  "block": "공백이나 탭만 들어간 건축물대장 주용도를 비주거용으로 판정하는 것을 방지합니다.",
+  "allow": "실제 문자가 있는 입력은 기존 분류를 유지합니다.",
+  "steps": [
+    "공백을 제거한 뒤 내용이 없으면 주용도 확인 불가로 안내합니다.",
+    "아파트와 근린생활시설의 기존 판정은 유지합니다."
+  ],
+  "test": "공백이나 탭만 들어간 건축물대장 주용도를 비주거용으로 판정하지 않는지 확인합니다.",
+  "notionQuote": "해커톤 실습 재현. 건축물대장의 주용도에 공백이나 탭만 들어가면 R5가 이를 비주거용으로 판정했다.",
+  "reviewQuote": "실습 재현에서 주용도가 공백이나 탭뿐이면 R5가 비주거용으로 표시합니다.",
+  "invocation": {
+    "provider": "bedrock",
+    "modelId": "amazon.nova-lite-v1:0",
+    "region": "us-east-1",
+    "at": "2026-12-13T06:12:14.627Z",
+    "stopReason": "tool_use",
+    "inputTokens": 1365,
+    "outputTokens": 350
+  },
+  "evidence": {
+    "notion": "https://app.notion.com/p/43410da254ab818ca056eb8cf456618f",
+    "review": "https://github.com/minhyeong-oss/recurrence-agent/pull/1#discussion_r4902510843",
+    "notionSha256": "d5b78fe7654566974e9fe14d366ad4a60614f9c349a93657e2a61e3bac402700",
+    "reviewSha256": "3d40ca831e6eedfdac63aaa24cc8a7031014451d3f69d3d2975c1fd54faebb0f"
+  }
+}

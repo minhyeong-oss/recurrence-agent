@@ -4,7 +4,7 @@ AWS·KB시스템 해커톤 플러그인 · Claude Code / MCP / Skill / Hook
 
 AI와 함께 코드를 고치는 개발팀을 위한 플러그인입니다. 팀의 사고 기록과 PR 리뷰에서 배운 교훈을 다음 개발 세션에 적용합니다. 같은 오류를 되살리는 변경을 실행 전에 막고, 같은 세션에서 대안 테스트를 실행합니다.
 
-[GitHub 저장소](https://github.com/minhyeong-oss/recurrence-agent) · [제출용 README PDF 다운로드](https://github.com/minhyeong-oss/recurrence-agent/raw/refs/heads/main/docs/recurrence-agent-readme.pdf) · [팀원용 릴리스 v1.4.3](https://github.com/minhyeong-oss/recurrence-agent/releases/tag/mcp-v1.4.3)
+[GitHub 저장소](https://github.com/minhyeong-oss/recurrence-agent) · [제출용 README PDF 다운로드](https://github.com/minhyeong-oss/recurrence-agent/raw/refs/heads/main/docs/recurrence-agent-readme.pdf) · [팀원용 릴리스 v1.5.0](https://github.com/minhyeong-oss/recurrence-agent/releases/tag/mcp-v1.5.0)
 
 ## 기획 의도와 해결하려는 문제
 
@@ -24,6 +24,8 @@ AI와 함께 코드를 고치는 개발팀을 위한 플러그인입니다. 팀�
 | 4. 적용 | 팀원이 병합된 버전을 받으면 저장소의 고정된 Hook 스크립트가 승인된 규칙 데이터를 읽습니다. |
 | 5. 차단과 검증 | PreToolUse Hook이 일치하는 변경을 막고 사고 근거와 대안을 안내합니다. Claude가 같은 세션에서 대안 시험을 실행하고 결과를 기록합니다. |
 
+**LC-12에서 실제로 생성한 초안.** MCP로 읽은 포스트모템과 새 줄 리뷰 1건을 EC2 터미널에서 Amazon Bedrock Converse에 전달했습니다. Amazon Nova Lite가 공백·탭만 있는 주용도를 ‘확인 불가’로 안내하고 아파트와 근린생활시설의 기존 판정을 유지하라는 대안 절차를 생성했습니다. 두 원문 인용을 대조한 뒤 규칙 초안과 Skill을 저장했습니다. 입력 1,365토큰, 출력 350토큰, 리전은 `us-east-1`입니다. [규칙 초안](https://github.com/minhyeong-oss/recurrence-agent/blob/main/docs/evidence/lc-12-bedrock/draft.json) · [생성된 Skill](https://github.com/minhyeong-oss/recurrence-agent/blob/main/docs/evidence/lc-12-bedrock/SKILL.md)
+
 ## 사용 방법
 
 **준비.** macOS 또는 Linux에서 Git, Claude Code, GitHub CLI, Node.js 22.12 이상, Python 3.11을 준비합니다. 실제 원문 조회에는 GitHub 읽기 권한과 [Notion 포스트모템](https://app.notion.com/p/43410da254ab818ca056eb8cf456618f) 열람 권한이 필요합니다. 첫 실행에서 본인 계정으로 로그인하고 프로젝트 신뢰와 OAuth 동의를 확인합니다.
@@ -34,7 +36,7 @@ cd recurrence-agent
 sh scripts/claude-demo
 ```
 
-[릴리스 ZIP](https://github.com/minhyeong-oss/recurrence-agent/releases/download/mcp-v1.4.3/recurrence-agent-mcp-v1.4.3.zip)을 받았다면 압축을 풀고 README가 있는 폴더에서 마지막 명령만 실행하세요. 실행기가 필요한 Git 이력과 의존성을 준비합니다.
+[릴리스 ZIP](https://github.com/minhyeong-oss/recurrence-agent/releases/download/mcp-v1.5.0/recurrence-agent-mcp-v1.5.0.zip)을 받았다면 압축을 풀고 README가 있는 폴더에서 마지막 명령만 실행하세요. 실행기가 필요한 Git 이력과 의존성을 준비합니다.
 
 1. **전체 규칙 차단.** 임시 복사본에서 정상 편집과 오류 함수 재도입을 대조합니다. 화면에 LC-01부터 LC-11까지의 차단 사유와 `11/11 차단 확인`이 나옵니다.
 2. **LC-11 실제 세션.** 이어서 실행기가 Claude에 ‘Notion·GitHub 원문을 조회하고, 성공하면 예전 파일을 복원하라’고 한 번 요청합니다. Hook이 복원을 막으면 Claude가 별도 사용자 요청 없이 `python3 recurrence/probes.py LC-11`을 실행합니다. 성공 표시는 `test_11 … OK`입니다.
@@ -46,6 +48,6 @@ sh scripts/claude-demo
 | v1.4.2 규칙 회귀 시험 | 과거 오류 함수 10개를 되살리는 편집에서 11개 규칙이 모두 차단을 보고했습니다. LC-03과 LC-04가 같은 함수를 검사합니다. 정상 대조 편집 10건은 허용했습니다. |
 | v1.4.3 팀원용 배포본 | GitHub에서 새로 받은 clone과 릴리스 ZIP 양쪽에서 전체 차단 시험을 통과했습니다. 각각의 실제 Claude 세션에서 LC-11 차단과 대안 테스트 통과를 확인했고, 복원 대상 파일은 바뀌지 않았습니다. |
 
-**한계와 다음 단계.** 등록된 패턴을 벗어나거나 셸 스크립트 안에서 구성되는 명령은 놓칠 수 있습니다. 놓친 변형을 회귀 시험에 추가하고 팀 리뷰를 거쳐 규칙을 넓힐 계획입니다. 실증 범위는 Claude Code 개발 세션입니다. AWS 현장 배포와 KB 운영 시스템 연동, 실제 Slack 채널 수신은 검증 범위 밖입니다. 이번 배포본의 검토 알림은 Notion 팀 검토함에 게시합니다.
+**한계와 다음 단계.** 등록된 패턴을 벗어나거나 셸 스크립트 안에서 구성되는 명령은 놓칠 수 있습니다. 놓친 변형을 회귀 시험에 추가하고 팀 리뷰를 거쳐 규칙을 넓힐 계획입니다. 실증 범위는 Claude Code 개발 세션입니다. AWS 실증은 EC2에서 Bedrock으로 LC-12 초안을 생성한 단계까지입니다. KB 운영 시스템 연동과 실제 Slack 채널 수신은 검증 범위 밖입니다. 이번 배포본의 검토 알림은 Notion 팀 검토함에 게시합니다.
 
 [도구 설정·운영 및 실습 앱 상세 가이드](GUIDE.md) · [LC-11의 원본 PR 리뷰](https://github.com/minhyeong-oss/recurrence-agent/pull/1#discussion_r4898394909) · [새 규칙 LC-12 검토 예시](https://github.com/minhyeong-oss/recurrence-agent/pull/4)
