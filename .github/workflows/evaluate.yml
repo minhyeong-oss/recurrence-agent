@@ -1,0 +1,33 @@
+name: 평가자용 플러그인 검증
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+      - name: 두 팀 설치와 새 팀원 clone 검증
+        run: python3 scripts/test_team_install.py
+      - name: 공개 원문 연결과 Hook 통합 시험
+        shell: bash
+        run: |
+          set -o pipefail
+          sh start.sh 2>&1 | tee "$RUNNER_TEMP/evaluation.txt"
+          echo '### 평가자용 실행 결과' >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~text' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/evaluation.txt" >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"

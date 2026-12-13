@@ -10,7 +10,6 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
 
 TABLE = Path(__file__).resolve().parents[2] / "data" / "reference" / "small_deposit_periods.yaml"
 
@@ -33,6 +32,8 @@ class SmallDepositStandard:
 
 @lru_cache(maxsize=1)
 def _table() -> dict:
+    import yaml
+
     data = yaml.safe_load(TABLE.read_text(encoding="utf-8"))
     starts = [p["from"] for p in data["periods"]]
     if starts != sorted(starts):

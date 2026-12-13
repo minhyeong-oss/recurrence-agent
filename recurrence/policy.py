@@ -22,10 +22,18 @@ def team_policy():
     selected = "recurrence/selected.json"
     ref = None
     if (PROJECT / ".git").exists():
-        for branch in ("refs/remotes/origin/main", "refs/heads/main", "HEAD"):
+        source = PROJECT / "mcp/sources.json"
+        config = json.loads(source.read_text()) if source.is_file() else {}
+        base = config.get("baseBranch", "main")
+        refs = [f"refs/remotes/origin/{base}", f"refs/heads/{base}"]
+        if not config.get("teamManaged"):
+            refs.append("HEAD")
+        for branch in refs:
             if subprocess.run(["git", "rev-parse", "--verify", "--quiet", branch],
                               stdout=subprocess.DEVNULL).returncode == 0:
                 break
+        else:
+            return None
         ref = git("merge-base", "HEAD", branch).decode().strip()
         if not git("ls-tree", ref, "--", selected):
             return None

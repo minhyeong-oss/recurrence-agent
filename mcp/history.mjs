@@ -10,6 +10,7 @@ async function queue(operation, ids = []) {
 }
 
 export async function syncHistory() {
+  if (!source.historyPageId && !process.env.RECURRENCE_HISTORY_PAGE) return;
   const rows = JSON.parse(await queue("claim"));
   if (!rows.length) return;
   const ids = rows.map(row => row.id);

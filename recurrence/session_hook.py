@@ -107,7 +107,7 @@ def main():
                     "사용자가 중지를 요청했거나 도구 권한이 거부되면 그대로 존중하세요."}, ensure_ascii=False))
 
         database = PROJECT / ".recurrence-state/history.sqlite"
-        if database.exists() and (PROJECT / "mcp/node_modules").is_dir():
+        if database.exists() and (PROJECT / "mcp/node_modules").is_dir() and not os.getenv("RECURRENCE_LOCAL_HISTORY_ONLY"):
             with sqlite3.connect(database) as db:
                 pending = db.execute("SELECT 1 FROM events WHERE exported=0 LIMIT 1").fetchone()
             if pending:

@@ -14,7 +14,7 @@ function post(route, data) {
 }
 
 export async function propose(bundle, kind = "bundle") {
-  pageId();
+  const board = (source.reviewPageId || process.env.RECURRENCE_REVIEW_PAGE) ? pageId() : null;
   if (!/^[a-f0-9]{64}$/.test(bundle)) throw Error("올바른 제안 ID가 필요합니다.");
   const isDraft = kind === "draft";
   const branch = "review/recurrence-" + (isDraft ? "draft-" : "") + bundle;
@@ -54,7 +54,7 @@ export async function propose(bundle, kind = "bundle") {
       files[dir + rule.skill] = await readFile(local("../" + dir + rule.skill), "utf8");
     }
   }
-  const parent = JSON.parse(await gh(["api", "--hostname", "github.com", base + "/commits/main"]));
+  const parent = JSON.parse(await gh(["api", "--hostname", "github.com", base + "/commits/" + encodeURIComponent(source.baseBranch || "main")]));
   const tree = post(base + "/git/trees", { base_tree: parent.commit.tree.sha,
     tree: Object.entries(files).map(([path, content]) => ({ path, mode: "100644", type: "blob", content })) });
   if (tree.sha === parent.commit.tree.sha) throw Error("이 제안은 이미 main에 반영되어 있습니다.");
@@ -66,9 +66,9 @@ export async function propose(bundle, kind = "bundle") {
   }
   const body = "Hook의 차단·허용 조건과 대안 절차를 검토한 뒤 Approve 또는 Request changes를 선택해 주세요.\n\n" +
     "[생성물 보기](https://github.com/" + repo + "/tree/" + branch + "/" + dir + ") · " +
-    "[Notion 팀 검토함](https://app.notion.com/p/" + pageId() + ")";
+    (board ? "[Notion 팀 검토함](https://app.notion.com/p/" + board + ")" : "");
   let pr;
-  try { pr = post(base + "/pulls", { base: "main", head: branch, title, body, draft:isDraft }); }
+  try { pr = post(base + "/pulls", { base: source.baseBranch || "main", head: branch, title, body, draft:isDraft }); }
   catch (err) {
     pr = (await proposals()).find(p => p.head.ref === branch);
     if (!pr) throw err;

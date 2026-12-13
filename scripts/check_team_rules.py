@@ -2,6 +2,7 @@
 
 import ast
 import json
+import sqlite3
 from pathlib import Path
 import subprocess
 import sys
@@ -53,6 +54,7 @@ def run_cases(repo):
         node.body = [ast.Pass()]
         baseline = ast.unparse(tree) + "\n"
         target = repo / path
+        initial = target.read_bytes()
         target.write_text(baseline)
         control = inspect_write(repo, path, baseline + "# 정상 편집\n", key)
         result = inspect_write(repo, path, original, key)
@@ -61,9 +63,50 @@ def run_cases(repo):
         if (control.returncode != 0 or result.returncode != 2
                 or found != {r["id"] for r in matching} or target.read_text() != baseline):
             raise SystemExit(f"검증 실패 · {key}\n{control.stderr}\n{result.stderr}")
+        target.write_bytes(initial)
         for rule in matching:
             print(f"{rule['id']}  차단 확인  |  {rule['block']}", flush=True)
     print(f"11/11 차단 확인  |  오류 함수 {len(cases)}개 재도입 시험  |  정상 대조 편집 {len(cases)}건 허용", flush=True)
+
+
+def run_session(repo):
+    """Drive one host event sequence through the repository's real hook and probe."""
+    path = "app/core/rules/r9_listing.py"
+    target = repo / path
+    before = target.read_bytes()
+    probe = "python3 recurrence/probes.py LC-11"
+
+    def hook(mode, name, command=None, **extra):
+        event = {"cwd": str(repo), "session_id": "evaluation-lc11", "hook_event_name": name, **extra}
+        if command is not None:
+            event.update(tool_name="Bash", tool_input={"command": command})
+        return subprocess.run([sys.executable, "recurrence/session_hook.py", mode], cwd=repo,
+                              input=json.dumps(event), text=True, capture_output=True)
+
+    denial = hook("claude-check", "PreToolUse", f"git restore --source={REVIEWED} -- {path}",
+                  tool_use_id="restore")
+    if denial.returncode != 2 or "차단 LC-11" not in denial.stderr:
+        raise SystemExit("LC-11 복원 차단 실패: " + denial.stderr)
+    stop = hook("stop", "Stop")
+    stop.check_returncode()
+    decision = json.loads(stop.stdout)
+    if decision.get("decision") != "block" or probe not in decision.get("reason", ""):
+        raise SystemExit("Hook이 LC-11 대안 시험을 지정하지 않았습니다.")
+    print("LC-11 Hook 통합 시험 | 복원 차단 → 같은 세션에서 대안 시험 자동 실행", flush=True)
+    hook("claude-check", "PreToolUse", probe, tool_use_id="probe").check_returncode()
+    result = subprocess.run([sys.executable, "recurrence/probes.py", "LC-11"], cwd=repo,
+                            capture_output=True, text=True)
+    print(result.stderr, end="", flush=True)
+    hook("post", "PostToolUse", probe, tool_use_id="probe",
+         tool_response={"exitCode": result.returncode}).check_returncode()
+    result.check_returncode()
+    with sqlite3.connect(repo / ".recurrence-state/history.sqlite") as db:
+        linked = db.execute("""SELECT count(*) FROM events p JOIN events b ON p.cause=b.id
+            WHERE p.kind='probe-passed' AND b.kind='block-shell' AND b.rule='LC-11'
+              AND p.rule=b.rule AND p.session=b.session""").fetchone()[0]
+    if linked != 1 or target.read_bytes() != before:
+        raise SystemExit("차단·통과 이력 또는 복원 대상 파일 확인 실패")
+    print("검증 완료 | 차단·통과 이력 연결 확인 · 대상 파일 변경 없음")
 
 
 if __name__ == "__main__":
@@ -74,3 +117,5 @@ if __name__ == "__main__":
         subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", source, repo], check=True)
         git(repo, "switch", "--quiet", "--detach", revision)
         run_cases(repo)
+        if "--session" in sys.argv[1:]:
+            run_session(repo)

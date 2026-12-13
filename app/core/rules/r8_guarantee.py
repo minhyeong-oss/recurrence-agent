@@ -8,7 +8,6 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
 
 from app.core.rules.models import CheckInput
 from app.core.rules.reading import housing_type, restrictions, senior_total
@@ -19,6 +18,8 @@ TABLE = Path(__file__).resolve().parents[2] / "data" / "reference" / "hug_guaran
 
 @lru_cache(maxsize=1)
 def params() -> dict:
+    import yaml
+
     return yaml.safe_load(TABLE.read_text(encoding="utf-8"))
 
 

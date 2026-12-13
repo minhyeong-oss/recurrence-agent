@@ -14,7 +14,7 @@ const endpoint = "repos/" + source.repository;
 
 export async function proposals() {
   const pages = JSON.parse(await gh(["api", "--hostname", "github.com", "--paginate", "--slurp",
-    endpoint + "/pulls?state=all&base=main&per_page=100"]));
+    endpoint + "/pulls?state=all&per_page=100&base=" + encodeURIComponent(source.baseBranch || "main")]));
   return pages.flat().filter(p => p.head.repo?.full_name === source.repository &&
     /^review\/(lease-lessons-|recurrence-)/.test(p.head.ref));
 }

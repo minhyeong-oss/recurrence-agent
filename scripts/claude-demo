@@ -13,7 +13,7 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if
 # Source archives have no Git history. Keep a full, release-matched checkout
 # for the historical restore and for Claude's per-directory trust decision.
 if [ ! -e .git ]; then
-    release=mcp-v1.5.0
+    release=mcp-v1.5.1
     checkout=".recurrence-state/$release"
     if [ ! -d "$checkout/.git" ]; then
         mkdir -p .recurrence-state
