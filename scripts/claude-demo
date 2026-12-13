@@ -10,10 +10,29 @@ for tool in claude gh node npm python3.11 git; do
 done
 node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && minor < 12)) { console.error("Node.js 22.12 이상이 필요합니다."); process.exit(1); }'
 
+# Source archives have no Git history. Keep a full, release-matched checkout
+# for the historical restore and for Claude's per-directory trust decision.
+if [ ! -e .git ]; then
+    release=mcp-v1.4.3
+    checkout=".recurrence-state/$release"
+    if [ ! -d "$checkout/.git" ]; then
+        mkdir -p .recurrence-state
+        git clone --quiet --branch "$release" https://github.com/minhyeong-oss/recurrence-agent.git "$checkout"
+    fi
+    if [ "$(git -C "$checkout" rev-parse HEAD)" != "$(git -C "$checkout" rev-parse "$release^{commit}")" ]; then
+        echo "보관한 시연 복사본이 $release 커밋과 다릅니다. 새 폴더에 ZIP을 풀어 실행하세요." >&2
+        exit 1
+    fi
+    exec sh "$checkout/scripts/claude-demo"
+fi
+
 target=app/core/rules/r9_listing.py
 ref=3740a80ec32c42b3c355c1e8209fd1bdea8ecd10
 git cat-file -e "$ref:$target" || { echo "전체 Git 이력을 포함한 clone에서 실행하세요." >&2; exit 1; }
 git diff --quiet HEAD -- "$target" || { echo "시연 대상 파일에 수정 사항이 있습니다. 새 clone에서 실행하세요." >&2; exit 1; }
+
+python3.11 scripts/check_team_rules.py
+if [ -t 1 ]; then sleep 7; fi
 
 venv=.recurrence-state/demo-venv
 if [ ! -x "$venv/bin/python3" ]; then
