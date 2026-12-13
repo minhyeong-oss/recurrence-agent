@@ -168,6 +168,20 @@ class Lessons(unittest.TestCase):
                 self.assertEqual("계약서" in details, written is None)
                 self.assertEqual(result.status, Status.OK if advertised == written == 0 else Status.NOTE)
 
+    def test_12(self):
+        from app.core.rules.r5_residential import check
+
+        for value in (None, "", "   ", "\t", " \t "):
+            with self.subTest(main_use=value):
+                finding = check(CheckInput(ledger=BuildingLedger(main_use=value)))
+                self.assertEqual(finding.status, Status.UNKNOWN)
+                self.assertIn("건축물대장 주용도", finding.missing)
+        for value, expected in (("아파트", Status.OK), ("근린생활시설", Status.CHECK)):
+            with self.subTest(main_use=value):
+                finding = check(CheckInput(ledger=BuildingLedger(main_use=value)))
+                self.assertEqual(finding.status, expected)
+                self.assertNotIn("건축물대장 주용도", finding.missing)
+
 
 if __name__ == "__main__":
     ids = sys.argv[1:]

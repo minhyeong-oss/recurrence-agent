@@ -130,5 +130,17 @@
     ],
     "reviewSha256": "42e0f139ea3e20f3ee9260e928d83ce863c4381cd166e8fbb922bb9d2dac1724",
     "notionSha256": "06e7b57aedf49f46af832057fd5afd4c3ba5681ff6a001d4b51f9a6d640cbe9b"
+  },
+  {
+    "id": "LC-12",
+    "path": "app/core/rules/r5_residential.py",
+    "block": "공백뿐인 건축물대장 주용도를 비주거용으로 단정한다.",
+    "allow": "공백뿐인 주용도는 확인 불가로 안내하고 아파트와 근린생활시설의 기존 판정은 유지한다.",
+    "steps": [
+      "주용도에서 앞뒤 공백을 제거한 뒤 내용이 없으면 확인 불가와 누락 항목을 반환한다.",
+      "누락, 빈 문자열, 공백과 탭, 아파트, 근린생활시설의 상태와 누락 안내를 대조한다."
+    ],
+    "reviewSha256": "3d40ca831e6eedfdac63aaa24cc8a7031014451d3f69d3d2975c1fd54faebb0f",
+    "notionSha256": "d5b78fe7654566974e9fe14d366ad4a60614f9c349a93657e2a61e3bac402700"
   }
 ]

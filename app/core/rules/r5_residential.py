@@ -8,7 +8,7 @@ from app.core.rules.result import Finding, Status
 
 def check(inp: CheckInput) -> Finding:
     ledger = inp.ledger
-    if not ledger or not ledger.main_use:
+    if not ledger or not (ledger.main_use or "").strip():
         return Finding("R5", Status.UNKNOWN, "건축물대장의 주용도를 확인하지 못했습니다.", missing=["건축물대장 주용도"])
     kind = housing_type(ledger.main_use)
     values = {"main_use": ledger.main_use, "housing_type": kind, "violation": ledger.violation}

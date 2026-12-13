@@ -42,5 +42,9 @@
   "LC-11": {
     "symbol": "check",
     "sha256": "9bf1db536177a1bbc412dd3a97008ac6b7450808d4f15b862fd5559ccac4a846"
+  },
+  "LC-12": {
+    "symbol": "check",
+    "sha256": "5a23c52a019585cbbafc86f7460f1706a8e5d5bd29fe58a0ff1c1efb5eab6ecd"
   }
 }
