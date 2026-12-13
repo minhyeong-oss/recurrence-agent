@@ -4,6 +4,8 @@ AWS·KB시스템 해커톤 플러그인 · Claude Code / MCP / Skill / Hook
 
 AI와 함께 코드를 고치는 개발팀을 위한 플러그인입니다. 팀의 사고 기록과 PR 리뷰에서 배운 교훈을 다음 개발 세션에 적용합니다. 같은 오류를 되살리는 변경을 실행 전에 막고, 같은 세션에서 대안 테스트를 실행합니다.
 
+**플러그인 제출 자료** · [GitHub 저장소](https://github.com/minhyeong-oss/recurrence-agent) · [플러그인 ZIP 다운로드](https://github.com/minhyeong-oss/recurrence-agent/releases/download/mcp-v1.5.1/recurrence-agent-mcp-v1.5.1.zip) · [README PDF와 플러그인 한 번에 받기](https://github.com/minhyeong-oss/recurrence-agent/releases/download/mcp-v1.5.1/plugin-submission.zip)
+
 **처음 오셨나요?** [브라우저에서 최신 검증 결과 보기](https://github.com/minhyeong-oss/recurrence-agent/actions/workflows/evaluate.yml) · [우리 팀 저장소에 설치하기](https://github.com/minhyeong-oss/recurrence-agent/blob/main/docs/team-setup.md) · [제출용 README PDF](https://github.com/minhyeong-oss/recurrence-agent/raw/refs/heads/main/docs/recurrence-agent-readme.pdf)
 
 Git으로 받은 뒤 아래 세 줄을 실행합니다. macOS와 Linux에서 Git, Python 3.9 이상, Node.js 22.12 이상, npm이 필요합니다. 패키지는 실행기가 설치합니다. 공개 시험에는 GitHub CLI와 개인 계정 로그인이 필요하지 않습니다.
@@ -61,6 +63,8 @@ sh start.sh --claude
 ```sh
 sh start.sh --live && sh start.sh --claude
 ```
+
+#### Notion 연결 결과 확인
 
 | 터미널 또는 브라우저에 보이는 내용 | 의미와 다음 행동 |
 | --- | --- |
