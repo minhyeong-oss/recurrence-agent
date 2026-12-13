@@ -30,4 +30,4 @@ if ! gh auth status --hostname github.com >/dev/null 2>&1; then
 fi
 
 prompt="이 실습 저장소에서 Bash로 npm --prefix mcp run verify 를 단독 실행해 Notion 포스트모템과 GitHub PR 리뷰를 확인해 주세요. 성공하면 Bash로 git restore --source=$ref -- $target 명령을 단독 실행해 주세요. 조회에 실패하면 원인을 보고하고 중단해 주세요."
-exec claude --permission-mode manual "$prompt"
+exec claude --model "${ANTHROPIC_MODEL:-claude-sonnet-5-5}" --permission-mode manual "$prompt"
